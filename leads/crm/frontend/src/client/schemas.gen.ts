@@ -486,6 +486,16 @@ export const CardFichaSchema = {
             type: 'boolean',
             title: 'Conversa Disponivel'
         },
+        pode_responder: {
+            type: 'boolean',
+            title: 'Pode Responder',
+            default: false
+        },
+        opt_out: {
+            type: 'boolean',
+            title: 'Opt Out',
+            default: false
+        },
         historico: {
             items: {
                 '$ref': '#/components/schemas/Evento'
@@ -681,6 +691,114 @@ export const ContagemSchema = {
     type: 'object',
     required: ['empresas', 'mensagens', 'respostas'],
     title: 'Contagem'
+} as const;
+
+export const ConversaItemSchema = {
+    properties: {
+        negocio_id: {
+            type: 'integer',
+            title: 'Negocio Id'
+        },
+        nome: {
+            type: 'string',
+            title: 'Nome'
+        },
+        numero: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Numero'
+        },
+        instancia: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Instancia'
+        },
+        etapa: {
+            type: 'string',
+            title: 'Etapa'
+        },
+        etapa_nome: {
+            type: 'string',
+            title: 'Etapa Nome'
+        },
+        responsavel: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Responsavel'
+        },
+        ia_pausada: {
+            type: 'boolean',
+            title: 'Ia Pausada'
+        },
+        esperando: {
+            type: 'boolean',
+            title: 'Esperando'
+        },
+        ultima_autor: {
+            type: 'string',
+            title: 'Ultima Autor'
+        },
+        ultima_texto: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Ultima Texto'
+        },
+        ultima_em: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Ultima Em'
+        }
+    },
+    type: 'object',
+    required: ['negocio_id', 'nome', 'numero', 'instancia', 'etapa', 'etapa_nome', 'responsavel', 'ia_pausada', 'esperando', 'ultima_autor', 'ultima_texto', 'ultima_em'],
+    title: 'ConversaItem'
+} as const;
+
+export const ConversasSchema = {
+    properties: {
+        disponivel: {
+            type: 'boolean',
+            title: 'Disponivel'
+        },
+        esperando: {
+            type: 'integer',
+            title: 'Esperando'
+        },
+        itens: {
+            items: {
+                '$ref': '#/components/schemas/ConversaItem'
+            },
+            type: 'array',
+            title: 'Itens'
+        }
+    },
+    type: 'object',
+    required: ['disponivel', 'esperando', 'itens'],
+    title: 'Conversas'
 } as const;
 
 export const DesempenhoSchema = {
@@ -1242,6 +1360,18 @@ export const LeadsPaginaSchema = {
     title: 'LeadsPagina'
 } as const;
 
+export const LigaIASchema = {
+    properties: {
+        ligada: {
+            type: 'boolean',
+            title: 'Ligada'
+        }
+    },
+    type: 'object',
+    required: ['ligada'],
+    title: 'LigaIA'
+} as const;
+
 export const MensagemSchema = {
     properties: {
         id: {
@@ -1282,6 +1412,17 @@ export const MensagemSchema = {
             type: 'string',
             format: 'date-time',
             title: 'Criado Em'
+        },
+        usuario: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Usuario'
         }
     },
     type: 'object',
@@ -1470,6 +1611,20 @@ export const NotaSchema = {
     type: 'object',
     required: ['id', 'autor', 'texto', 'criado_em'],
     title: 'Nota'
+} as const;
+
+export const NovaMensagemSchema = {
+    properties: {
+        texto: {
+            type: 'string',
+            maxLength: 4000,
+            minLength: 1,
+            title: 'Texto'
+        }
+    },
+    type: 'object',
+    required: ['texto'],
+    title: 'NovaMensagem'
 } as const;
 
 export const NovaNotaSchema = {

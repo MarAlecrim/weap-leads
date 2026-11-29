@@ -20,6 +20,9 @@ _cache: dict[str, Any] = {
     "em": 0.0,
     "estados": None,
 }  # estados: resultado de conexoes()
+_onde: dict[
+    str, tuple[str, str]
+] = {}  # instância -> (servidor, chave), da última consulta
 
 # estado da Evolution -> estado mostrado na tela
 ESTADOS = {"open": "conectado", "connecting": "conectando", "close": "desconectado"}
@@ -40,6 +43,14 @@ def _le(item: dict[str, Any]) -> tuple[str | None, str | None]:
         return item.get("name"), item.get("connectionStatus")
     inst = item.get("instance") or {}
     return inst.get("instanceName"), inst.get("status") or inst.get("state")
+
+
+def servidor_de(instancia: str) -> tuple[str, str] | None:
+    """Em qual Evolution está a instância (consulta os servidores se ainda não souber)."""
+    if instancia not in _onde:
+        _cache.update(em=0.0, estados=None)
+        conexoes()
+    return _onde.get(instancia)
 
 
 def _busca(url: str, chave: str) -> dict[str, str]:
@@ -71,7 +82,9 @@ def conexoes() -> dict[str, Any]:
     falhas: list[str] = []
     for url, chave in srv:
         try:
-            estados |= _busca(url, chave)
+            achou = _busca(url, chave)
+            estados |= achou
+            _onde.update(dict.fromkeys(achou, (url, chave)))
         except Exception:
             log.exception("Falha ao consultar a Evolution em %s", url)
             falhas.append(httpx.URL(url).host)

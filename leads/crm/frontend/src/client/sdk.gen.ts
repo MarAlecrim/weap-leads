@@ -3,7 +3,35 @@
 import type { CancelablePromise } from './core/CancelablePromise';
 import { OpenAPI } from './core/OpenAPI';
 import { request as __request } from './core/request';
-import type { FunilOpcoesResponse, FunilDesempenhoData, FunilDesempenhoResponse, FunilFunilData, FunilFunilResponse, FunilFichaData, FunilFichaResponse, FunilAtualizarData, FunilAtualizarResponse, FunilNovaNotaData, FunilNovaNotaResponse, LeadsOpcoesResponse, LeadsBuscarData, LeadsBuscarResponse, LeadsClientesResponse, LeadsFilaResponse, LeadsNumerosResponse, LeadsCriarNumeroData, LeadsCriarNumeroResponse, LeadsConexaoDosNumerosResponse, LeadsAlterarNumeroData, LeadsAlterarNumeroResponse, LeadsNichosResponse, LeadsCriarNichoData, LeadsCriarNichoResponse, LeadsAlterarNichoData, LeadsAlterarNichoResponse, LeadsApagarNichoData, LeadsApagarNichoResponse, LeadsFichaData, LeadsFichaResponse, LeadsMandarParaDisparoData, LeadsMandarParaDisparoResponse, LeadsPlanilhaData, LeadsPlanilhaResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, PainelPainelResponse, PrivateCreateUserData, PrivateCreateUserResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse } from './types.gen';
+import type { ConversasConversasData, ConversasConversasResponse, FunilOpcoesResponse, FunilDesempenhoData, FunilDesempenhoResponse, FunilFunilData, FunilFunilResponse, FunilFichaData, FunilFichaResponse, FunilAtualizarData, FunilAtualizarResponse, FunilNovaNotaData, FunilNovaNotaResponse, FunilResponderData, FunilResponderResponse, FunilLigarIaData, FunilLigarIaResponse, LeadsOpcoesResponse, LeadsBuscarData, LeadsBuscarResponse, LeadsClientesResponse, LeadsFilaResponse, LeadsNumerosResponse, LeadsCriarNumeroData, LeadsCriarNumeroResponse, LeadsConexaoDosNumerosResponse, LeadsAlterarNumeroData, LeadsAlterarNumeroResponse, LeadsNichosResponse, LeadsCriarNichoData, LeadsCriarNichoResponse, LeadsAlterarNichoData, LeadsAlterarNichoResponse, LeadsApagarNichoData, LeadsApagarNichoResponse, LeadsFichaData, LeadsFichaResponse, LeadsMandarParaDisparoData, LeadsMandarParaDisparoResponse, LeadsPlanilhaData, LeadsPlanilhaResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, PainelPainelResponse, PrivateCreateUserData, PrivateCreateUserResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse } from './types.gen';
+
+export class ConversasService {
+    /**
+     * Conversas
+     * Quem respondeu, da conversa mais recente para a mais antiga. "Esperando" = o lead escreveu por
+     * último e a IA não vai responder (pausada ou parada há 15 min). O vendedor só vê os números dele.
+     * @param data The data for the request.
+     * @param data.soEsperando
+     * @param data.instancia
+     * @param data.busca
+     * @returns Conversas Successful Response
+     * @throws ApiError
+     */
+    public static conversas(data: ConversasConversasData = {}): CancelablePromise<ConversasConversasResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/conversas/',
+            query: {
+                so_esperando: data.soEsperando,
+                instancia: data.instancia,
+                busca: data.busca
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+}
 
 export class FunilService {
     /**
@@ -130,6 +158,54 @@ export class FunilService {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v1/funil/{negocio_id}/notas',
+            path: {
+                negocio_id: data.negocioId
+            },
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Responder
+     * O vendedor responde o lead pelo número do card (Evolution). A IA fica pausada.
+     * @param data The data for the request.
+     * @param data.negocioId
+     * @param data.requestBody
+     * @returns CardFicha Successful Response
+     * @throws ApiError
+     */
+    public static responder(data: FunilResponderData): CancelablePromise<FunilResponderResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/funil/{negocio_id}/mensagens',
+            path: {
+                negocio_id: data.negocioId
+            },
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Ligar Ia
+     * Assumir a conversa (ligada=false, pausa a IA) ou devolver para a IA (ligada=true).
+     * @param data The data for the request.
+     * @param data.negocioId
+     * @param data.requestBody
+     * @returns CardFicha Successful Response
+     * @throws ApiError
+     */
+    public static ligarIa(data: FunilLigarIaData): CancelablePromise<FunilLigarIaResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/funil/{negocio_id}/ia',
             path: {
                 negocio_id: data.negocioId
             },

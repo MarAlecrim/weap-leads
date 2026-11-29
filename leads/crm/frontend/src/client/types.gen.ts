@@ -59,6 +59,8 @@ export type CardFicha = {
     resumo: (string | null);
     mensagens: Array<Mensagem>;
     conversa_disponivel: boolean;
+    pode_responder?: boolean;
+    opt_out?: boolean;
     historico: Array<Evento>;
     notas: Array<Nota>;
 };
@@ -104,6 +106,27 @@ export type Contagem = {
     empresas: number;
     mensagens: number;
     respostas: number;
+};
+
+export type ConversaItem = {
+    negocio_id: number;
+    nome: string;
+    numero: (string | null);
+    instancia: (string | null);
+    etapa: string;
+    etapa_nome: string;
+    responsavel: (string | null);
+    ia_pausada: boolean;
+    esperando: boolean;
+    ultima_autor: string;
+    ultima_texto: (string | null);
+    ultima_em: string;
+};
+
+export type Conversas = {
+    disponivel: boolean;
+    esperando: number;
+    itens: Array<ConversaItem>;
 };
 
 export type Desempenho = {
@@ -237,6 +260,10 @@ export type LeadsPagina = {
     por_pagina: number;
 };
 
+export type LigaIA = {
+    ligada: boolean;
+};
+
 export type Mensagem = {
     id: number;
     direcao: string;
@@ -244,6 +271,7 @@ export type Mensagem = {
     texto: (string | null);
     instancia: (string | null);
     criado_em: string;
+    usuario?: (string | null);
 };
 
 export type Message = {
@@ -281,6 +309,10 @@ export type Nota = {
     autor: string;
     texto: string;
     criado_em: string;
+};
+
+export type NovaMensagem = {
+    texto: string;
 };
 
 export type NovaNota = {
@@ -470,6 +502,14 @@ export type ValidationError = {
     };
 };
 
+export type ConversasConversasData = {
+    busca?: string;
+    instancia?: string;
+    soEsperando?: boolean;
+};
+
+export type ConversasConversasResponse = (Conversas);
+
 export type FunilOpcoesResponse = (FunilOpcoes);
 
 export type FunilDesempenhoData = {
@@ -513,6 +553,20 @@ export type FunilNovaNotaData = {
 };
 
 export type FunilNovaNotaResponse = (CardFicha);
+
+export type FunilResponderData = {
+    negocioId: number;
+    requestBody: NovaMensagem;
+};
+
+export type FunilResponderResponse = (CardFicha);
+
+export type FunilLigarIaData = {
+    negocioId: number;
+    requestBody: LigaIA;
+};
+
+export type FunilLigarIaResponse = (CardFicha);
 
 export type LeadsOpcoesResponse = (Opcoes);
 

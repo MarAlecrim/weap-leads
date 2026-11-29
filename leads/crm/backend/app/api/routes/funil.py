@@ -15,7 +15,7 @@ from sqlmodel.sql.expression import SelectOfScalar
 
 from app.api.deps import CurrentUser, SessionDep
 from app.funil import etapas, sincronia
-from app.leads import repo
+from app.leads import repo, whatsapp
 from app.models import Negocio, NegocioHistorico, NegocioNota, User
 
 router = APIRouter(prefix="/funil", tags=["funil"])
@@ -86,6 +86,7 @@ class Mensagem(BaseModel):
     texto: str | None
     instancia: str | None
     criado_em: datetime
+    usuario: str | None = None
 
 
 class Evento(BaseModel):
@@ -111,8 +112,18 @@ class CardFicha(Card):
     resumo: str | None
     mensagens: list[Mensagem]
     conversa_disponivel: bool
+    pode_responder: bool = False
+    opt_out: bool = False
     historico: list[Evento]
     notas: list[Nota]
+
+
+class NovaMensagem(BaseModel):
+    texto: str = Field(min_length=1, max_length=whatsapp.MAX_TEXTO)
+
+
+class LigaIA(BaseModel):
+    ligada: bool
 
 
 class NegocioAtualiza(BaseModel):
@@ -532,12 +543,17 @@ def _ficha(session: SessionDep, n: Negocio) -> CardFicha:
         .where(NegocioNota.negocio_id == n.id)
         .order_by(col(NegocioNota.id).desc())
     ).all()
+    c = _card(n, _nomes(session), agora)
+    if conv and conv.get("no_agente"):
+        c.ia_pausada = bool(conv.get("ia_pausada"))
     return CardFicha(
-        **_card(n, _nomes(session), agora).model_dump(),
+        **c.model_dump(),
         telefone=n.telefone,
         resumo=(conv or {}).get("resumo"),
         mensagens=[Mensagem(**m) for m in (conv or {}).get("mensagens", [])],
         conversa_disponivel=conv is not None,
+        pode_responder=bool(conv and conv.get("no_agente") and not conv.get("opt_out")),
+        opt_out=bool(conv and conv.get("opt_out")),
         historico=[
             Evento(de=h.de, para=h.para, autor=h.autor, criado_em=h.criado_em)
             for h in hist
@@ -565,6 +581,48 @@ def nova_nota(
             negocio_id=n.id or 0, autor=u.full_name or u.email, texto=nota.texto.strip()
         )
     )
+    session.commit()
+    return _ficha(session, n)
+
+
+def _erro(e: whatsapp.ErroConversa) -> HTTPException:
+    return HTTPException(status_code=e.status, detail=str(e))
+
+
+@router.post("/{negocio_id}/mensagens", response_model=CardFicha)
+def responder(
+    session: SessionDep, u: CurrentUser, negocio_id: int, msg: NovaMensagem
+) -> Any:
+    """O vendedor responde o lead pelo número do card (Evolution). A IA fica pausada."""
+    n = _meu(session, u, negocio_id)
+    try:
+        whatsapp.responder(n.chave, msg.texto, u.full_name or u.email.split("@")[0])
+    except whatsapp.ErroConversa as e:
+        raise _erro(e) from e
+    n.ia_pausada = True
+    if n.responsavel_id is None:
+        n.responsavel_id = u.id
+    n.atualizado_em = datetime.now(timezone.utc)
+    session.add(n)
+    session.commit()
+    return _ficha(session, n)
+
+
+@router.post("/{negocio_id}/ia", response_model=CardFicha)
+def ligar_ia(
+    session: SessionDep, u: CurrentUser, negocio_id: int, dados: LigaIA
+) -> Any:
+    """Assumir a conversa (ligada=false, pausa a IA) ou devolver para a IA (ligada=true)."""
+    n = _meu(session, u, negocio_id)
+    try:
+        whatsapp.ligar_ia(n.chave, dados.ligada)
+    except whatsapp.ErroConversa as e:
+        raise _erro(e) from e
+    n.ia_pausada = not dados.ligada
+    if not dados.ligada and n.responsavel_id is None:
+        n.responsavel_id = u.id
+    n.atualizado_em = datetime.now(timezone.utc)
+    session.add(n)
     session.commit()
     return _ficha(session, n)
 
