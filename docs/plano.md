@@ -47,3 +47,9 @@ Admin → Números de WhatsApp: estados, responsável, celular de aviso e ligado
 ### Número por nicho: oficinas (28/11/2026)
 
 O 41 98861-0859 (Weap-0859) prospecta só oficinas mecânicas, oferecendo site e gestão do Instagram com o case Garage 03 (imagem no 1º contato, vídeo com o agente). Ele só pega as levas em que foi marcado no "Mandar para o disparo"; nunca a fila geral. Instalação: `n8n/atualizacao-disparo-oficinas/LEIA-ME.md`.
+
+### Conversas no CRM (29/11/2026)
+
+Começo da fase 3. Menu Conversas com a aba "Esperando você": o vendedor lê a conversa, responde pelo mesmo número da Evolution e assume ou devolve a conversa para a IA. A mensagem do CRM pausa a IA, como a escrita no celular. Instalação: `n8n/atualizacao-conversa-no-crm/LEIA-ME.md`.
+
+Próximos passos da caixa: link da conversa no aviso de lead interessado, ouvir áudio e ver imagem do lead, transcrição de áudio, resumo da IA ao assumir, respostas prontas e mandar arquivo.

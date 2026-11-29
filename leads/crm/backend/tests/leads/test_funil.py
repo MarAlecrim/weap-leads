@@ -356,7 +356,11 @@ def test_conversa_do_agente(monkeypatch: pytest.MonkeyPatch) -> None:
         conv = sincronia.conversa("5599000000010")
         assert conv is not None and conv["resumo"] == "Quer site"
         assert [m["autor"] for m in conv["mensagens"]] == ["disparo", "lead"]
-        assert sincronia.conversa("5599000000099") == {"resumo": None, "mensagens": []}
+        assert sincronia.conversa("5599000000099") == {
+            "resumo": None,
+            "mensagens": [],
+            "no_agente": False,
+        }
     finally:
         repo._engine_agente.cache_clear()
         with eng.begin() as c:

@@ -182,19 +182,26 @@ def conversa(chave: str, limite: int = 300) -> dict[str, Any] | None:
     with eng.connect() as c:
         lead = c.execute(
             text(
-                "SELECT id, resumo, ia_pausada, status FROM sdr_leads WHERE chave = :c"
+                "SELECT id, resumo, ia_pausada, status, opt_out FROM sdr_leads WHERE chave = :c"
             ),
             {"c": chave},
         ).first()
         if not lead:
-            return {"resumo": None, "mensagens": []}
+            return {"resumo": None, "mensagens": [], "no_agente": False}
         msgs = c.execute(
             text(
                 """SELECT * FROM (
-                     SELECT id, direcao, autor, texto, instancia, criado_em
-                       FROM sdr_mensagens WHERE lead_id = :id ORDER BY id DESC LIMIT :lim
+                     SELECT id, direcao, autor, texto, instancia, criado_em,
+                            to_jsonb(m)->>'usuario' AS usuario
+                       FROM sdr_mensagens m WHERE lead_id = :id ORDER BY id DESC LIMIT :lim
                    ) m ORDER BY id"""
             ),
             {"id": lead.id, "lim": limite},
         ).mappings()
-        return {"resumo": lead.resumo, "mensagens": [dict(m) for m in msgs]}
+        return {
+            "resumo": lead.resumo,
+            "ia_pausada": bool(lead.ia_pausada) or lead.status == "humano",
+            "no_agente": True,
+            "opt_out": bool(lead.opt_out),
+            "mensagens": [dict(m) for m in msgs],
+        }
