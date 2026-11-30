@@ -241,8 +241,8 @@ function Conexao({ estado }: { estado?: string }) {
 /** Números de WhatsApp do disparo: estados, responsável, celular de aviso e ligado/desligado. */
 export function Numeros() {
   const { data: numeros, isLoading } = useQuery({
-    queryKey: ["numeros"],
-    queryFn: () => LeadsService.numeros(),
+    queryKey: ["numeros", "todas"],
+    queryFn: () => LeadsService.numeros({ todas: true }),
   })
   // conexão na Evolution: atualiza sozinha a cada 30 s
   const { data: conexao } = useQuery({
@@ -297,6 +297,7 @@ export function Numeros() {
             <TableHeader>
               <TableRow>
                 <TableHead>Instância</TableHead>
+                <TableHead>Conta</TableHead>
                 <TableHead>Número</TableHead>
                 <TableHead>Responsável</TableHead>
                 <TableHead>Aviso</TableHead>
@@ -310,6 +311,7 @@ export function Numeros() {
               {numeros.map((n) => (
                 <TableRow key={n.instancia}>
                   <TableCell className="font-medium">{n.instancia}</TableCell>
+                  <TableCell>{n.conta}</TableCell>
                   <TableCell>{fone(n.numero)}</TableCell>
                   <TableCell>{n.responsavel}</TableCell>
                   <TableCell>{fone(n.aviso ?? "")}</TableCell>

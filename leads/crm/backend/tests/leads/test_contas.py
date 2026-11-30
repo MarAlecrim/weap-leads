@@ -396,3 +396,31 @@ def test_roteiro_vai_para_o_agente(
             c.execute(
                 text("DELETE FROM sdr_contas WHERE conta_id = :id"), {"id": conta_id}
             )
+
+
+def test_admin_da_weap_ve_todos_os_numeros(
+    client: TestClient,
+    cliente: dict[str, Any],
+    superuser_token_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    linhas = [
+        {"instancia": i, "numero": "", "responsavel": "X", "ativo": True, "ufs": []}
+        for i in ("Weap-1111", "Cli-2222")
+    ]
+    monkeypatch.setattr(repo, "numeros", lambda: linhas)
+    so_weap = client.get(f"{API}/leads/numeros", headers=superuser_token_headers)
+    assert [n["instancia"] for n in so_weap.json()] == ["Weap-1111"]
+    todas = client.get(
+        f"{API}/leads/numeros?todas=true", headers=superuser_token_headers
+    ).json()
+    assert {n["instancia"]: n["conta"] for n in todas} == {
+        "Weap-1111": "WEAP",
+        "Cli-2222": "Cliente Teste",
+    }
+    h = user_authentication_headers(
+        client=client, email=cliente["admin"].email, password=cliente["senha"]
+    )
+    # o cliente não vê os números das outras contas, mesmo pedindo todas
+    r = client.get(f"{API}/leads/numeros?todas=true", headers=h)
+    assert [n["instancia"] for n in r.json()] == ["Cli-2222"]

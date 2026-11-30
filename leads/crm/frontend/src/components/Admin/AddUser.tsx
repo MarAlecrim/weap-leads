@@ -98,12 +98,12 @@ const AddUser = () => {
       <DialogTrigger asChild>
         <Button className="my-4">
           <Plus className="mr-2" />
-          Add User
+          Adicionar usuário
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Add User</DialogTitle>
+          <DialogTitle>Adicionar usuário</DialogTitle>
           <DialogDescription>
             Fill in the form below to add a new user to the system.
           </DialogDescription>

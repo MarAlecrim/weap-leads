@@ -6,11 +6,12 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
+from sqlmodel import select
 
 from app import contas
-from app.api.deps import CurrentUser, SessionDep, get_current_weap_admin
+from app.api.deps import CurrentUser, SessionDep, e_admin_weap, get_current_weap_admin
 from app.leads import evolution, repo, texto
-from app.models import CONTA_WEAP
+from app.models import CONTA_WEAP, Conta
 
 router = APIRouter(prefix="/leads", tags=["leads"])
 
@@ -114,6 +115,7 @@ class Numero(BaseModel):
     cidade: str = ""
     ativo: bool
     ufs: list[str]
+    conta: str = ""
 
 
 class Conexoes(BaseModel):
@@ -366,13 +368,20 @@ def fila(session: SessionDep, u: CurrentUser) -> Any:
 
 
 @router.get("/numeros", response_model=list[Numero] | None)
-def numeros(session: SessionDep, u: CurrentUser) -> Any:
+def numeros(session: SessionDep, u: CurrentUser, todas: bool = False) -> Any:
     """Números de WhatsApp do disparo da conta, com os estados de cada um
-    (vazio se o banco do agente não estiver ligado)."""
+    (vazio se o banco do agente não estiver ligado). Com todas=true, o administrador da WEAP
+    recebe os números de todas as contas (tela Admin → Números), com o nome da conta."""
     r = repo.numeros()
     if r is None:
         return None
     m = contas.mapa(session)
+    if todas and e_admin_weap(u):
+        nomes = {c.id: c.nome for c in session.exec(select(Conta)).all()}
+        return [
+            Numero(**n, conta=nomes.get(contas.do_numero(m, n["instancia"]), ""))
+            for n in r
+        ]
     return [Numero(**n) for n in r if contas.do_numero(m, n["instancia"]) == u.conta_id]
 
 
