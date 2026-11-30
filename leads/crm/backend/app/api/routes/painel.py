@@ -13,11 +13,12 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlmodel import select
 
+from app import contas
 from app.api.deps import CurrentUser, SessionDep
 from app.api.routes.funil import Card, _card, _nomes, _numero, _visiveis, ve_tudo
 from app.funil import etapas, sincronia
 from app.leads import repo
-from app.models import Negocio
+from app.models import CONTA_WEAP, Negocio
 
 router = APIRouter(prefix="/painel", tags=["painel"])
 
@@ -68,7 +69,9 @@ class Painel(BaseModel):
     atencao_total: int
 
 
-def _serie(instancias: list[str] | None) -> list[Dia] | None:
+def _serie(
+    instancias: list[str] | None, excluir: list[str] | None = None
+) -> list[Dia] | None:
     """Leads que receberam a 1ª mensagem do disparo e leads que responderam, por dia (Brasília)."""
     eng = repo._engine_agente()
     if not eng:
@@ -76,6 +79,8 @@ def _serie(instancias: list[str] | None) -> list[Dia] | None:
     hoje = datetime.now(SP).date()
     inicio = hoje - timedelta(days=DIAS_SERIE - 1)
     filtro = "" if instancias is None else "AND m.instancia = ANY(:inst)"
+    if excluir:
+        filtro += " AND NOT coalesce(m.instancia = ANY(:fora), false)"
     sql = f"""
         SELECT (m.criado_em AT TIME ZONE 'America/Sao_Paulo')::date AS dia,
                count(DISTINCT m.lead_id) FILTER (WHERE m.autor = 'disparo') AS enviados,
@@ -89,7 +94,8 @@ def _serie(instancias: list[str] | None) -> list[Dia] | None:
             linhas = {
                 r.dia: r
                 for r in c.execute(
-                    text(sql), {"inicio": inicio, "inst": instancias or []}
+                    text(sql),
+                    {"inicio": inicio, "inst": instancias or [], "fora": excluir or []},
                 )
             }
     except Exception:
@@ -167,11 +173,12 @@ def painel(session: SessionDep, u: CurrentUser) -> Any:
         key=lambda c: (c.proxima_acao_em is None, -(c.dias_sem_resposta or 0)),
     )
     try:
-        fila = repo.resumo_fila() if ve_tudo(u) else None
+        fila = (
+            repo.resumo_fila(*contas.fila(session, u.conta_id)) if ve_tudo(u) else None
+        )
     except Exception:
         fila = None
-    instancias = None if ve_tudo(u) else list(u.numeros or [])
-    por_dia = _serie(instancias)
+    por_dia = _serie(*contas.visiveis(session, u, ve_tudo(u)))
 
     return Painel(
         na_fila=fila["aguardando"] + fila["enviando"] if fila else None,
@@ -187,7 +194,7 @@ def painel(session: SessionDep, u: CurrentUser) -> Any:
         abertos_valor_cents=soma(EM_ABERTO),
         ganhos=conta(["ganho"]),
         ganhos_valor_cents=soma(["ganho"]),
-        clientes_atuais=_clientes(session),
+        clientes_atuais=_clientes(session) if u.conta_id == CONTA_WEAP else None,
         etapas=[
             EtapaContagem(
                 etapa=e, nome=nome, total=len(por_etapa[e]), valor_cents=soma([e])

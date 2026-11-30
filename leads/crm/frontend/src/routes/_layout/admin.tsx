@@ -4,12 +4,14 @@ import { Suspense } from "react"
 
 import { type UserPublic, UsersService } from "@/client"
 import AddUser from "@/components/Admin/AddUser"
+import { Contas } from "@/components/Admin/Contas"
 import { columns, type UserTableData } from "@/components/Admin/columns"
 import { Nichos } from "@/components/Admin/Nichos"
 import { Numeros } from "@/components/Admin/Numeros"
 import { DataTable } from "@/components/Common/DataTable"
 import PendingUsers from "@/components/Pending/PendingUsers"
 import useAuth from "@/hooks/useAuth"
+import { eAdminWeap, useContas } from "@/hooks/useContas"
 
 function getUsersQueryOptions() {
   return {
@@ -40,10 +42,16 @@ export const Route = createFileRoute("/_layout/admin")({
 function UsersTableContent() {
   const { user: currentUser } = useAuth()
   const { data: users } = useSuspenseQuery(getUsersQueryOptions())
+  const { data: contas } = useContas(eAdminWeap(currentUser))
+  const nomeDaConta = new Map((contas ?? []).map((c) => [c.id, c.nome]))
 
   const tableData: UserTableData[] = users.data.map((user: UserPublic) => ({
     ...user,
     isCurrentUser: currentUser?.id === user.id,
+    conta_nome:
+      contas && contas.length > 1
+        ? nomeDaConta.get(user.conta_id ?? 1)
+        : undefined,
   }))
 
   return <DataTable columns={columns} data={tableData} />
@@ -58,6 +66,8 @@ function UsersTable() {
 }
 
 function Admin() {
+  const { user } = useAuth()
+  const weap = eAdminWeap(user)
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
@@ -70,8 +80,9 @@ function Admin() {
         <AddUser />
       </div>
       <UsersTable />
-      <Numeros />
-      <Nichos />
+      {weap && <Contas />}
+      {weap && <Numeros />}
+      {weap && <Nichos />}
     </div>
   )
 }

@@ -553,8 +553,26 @@ def mandar_para_fila(
     }
 
 
-def resumo_fila() -> dict[str, int] | None:
-    """Quantos leads há em cada situação da fila do disparo. None se o banco do agente não estiver ligado."""
+def filtro_fila(
+    c: Any, incluir: list[str] | None, excluir: list[str] | None
+) -> tuple[str, dict[str, Any]]:
+    """WHERE da sdr_fila por números: `incluir` = só as levas desses números (o número que pegou ou os
+    escolhidos na leva); `excluir` = tudo menos essas. Sem a coluna instancias, olha só o que já foi pego."""
+    lista = incluir if incluir is not None else excluir
+    if lista is None:
+        return "TRUE", {}
+    cond = "coalesce(instancia = ANY(:fi), false)"
+    if _fila_tem(c, "instancias"):
+        cond += " OR coalesce(instancias && CAST(:fi AS text[]), false)"
+    cond = f"({cond})"
+    return (cond if incluir is not None else f"NOT {cond}"), {"fi": lista}
+
+
+def resumo_fila(
+    incluir: list[str] | None = None, excluir: list[str] | None = None
+) -> dict[str, int] | None:
+    """Quantos leads há em cada situação da fila do disparo. None se o banco do agente não estiver ligado.
+    `incluir`/`excluir`: números da conta (ver filtro_fila)."""
     eng = _engine_agente()
     if not eng:
         return None
@@ -564,18 +582,20 @@ def resumo_fila() -> dict[str, int] | None:
                 text("SELECT to_regclass('sdr_fila') IS NOT NULL")
             ).scalar():
                 return None
+            onde, params = filtro_fila(c, incluir, excluir)
             r = (
                 c.execute(
                     text(
-                        """SELECT count(*) FILTER (WHERE status = 'novo') AS aguardando,
+                        f"""SELECT count(*) FILTER (WHERE status = 'novo') AS aguardando,
                               count(*) FILTER (WHERE status = 'pegando') AS enviando,
                               count(*) FILTER (WHERE status = 'enviado'
                                  AND enviado_em >= date_trunc('day', now() AT TIME ZONE 'America/Sao_Paulo')
                                                    AT TIME ZONE 'America/Sao_Paulo') AS enviados_hoje,
                               count(*) FILTER (WHERE status = 'enviado') AS enviados,
                               count(*) FILTER (WHERE status IN ('pulado', 'erro')) AS pulados
-                         FROM sdr_fila"""
-                    )
+                         FROM sdr_fila WHERE {onde}"""
+                    ),
+                    params,
                 )
                 .mappings()
                 .one()

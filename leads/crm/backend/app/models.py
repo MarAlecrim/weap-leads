@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from pydantic import EmailStr
-from sqlalchemy import Column, DateTime, ForeignKey, String
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlmodel import Field, SQLModel
 
@@ -27,12 +27,18 @@ class UserBase(SQLModel):
     )
 
 
+# Conta 1 = a WEAP (dona do sistema). Cada cliente do Clientto tem a sua conta.
+CONTA_WEAP = 1
+
+
 PERFIS = {"admin": "Administrador", "gestor": "Gestor", "vendedor": "Vendedor"}
 
 
 # Properties to receive via API on creation
 class UserCreate(UserBase):
     password: str = Field(min_length=8, max_length=128)
+    # só o administrador da WEAP escolhe a conta; os outros criam usuários na conta deles
+    conta_id: int | None = None
 
 
 class UserRegister(SQLModel):
@@ -47,6 +53,7 @@ class UserUpdate(UserBase):
     password: str | None = Field(default=None, min_length=8, max_length=128)
     perfil: str | None = Field(default=None, max_length=20)  # type: ignore[assignment]
     numeros: list[str] | None = None  # type: ignore[assignment]
+    conta_id: int | None = None
 
 
 class UserUpdateMe(SQLModel):
@@ -63,6 +70,16 @@ class UpdatePassword(SQLModel):
 class User(UserBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     hashed_password: str
+    conta_id: int = Field(
+        default=CONTA_WEAP,
+        sa_column=Column(
+            Integer,
+            ForeignKey("crm_conta.id"),
+            nullable=False,
+            server_default=str(CONTA_WEAP),
+            index=True,
+        ),
+    )
     created_at: datetime | None = Field(
         default_factory=get_datetime_utc,
         sa_column=Column(DateTime(timezone=True)),
@@ -72,6 +89,7 @@ class User(UserBase, table=True):
 # Properties to return via API, id is always required
 class UserPublic(UserBase):
     id: uuid.UUID
+    conta_id: int = CONTA_WEAP
     created_at: datetime | None = None
 
 
@@ -105,6 +123,36 @@ def _quando() -> Any:
     return Field(default=None, sa_column=Column(DateTime(timezone=True)))
 
 
+# ---------- Contas (cada cliente do Clientto; a WEAP é a conta 1) ----------
+class Conta(SQLModel, table=True):
+    __tablename__ = "crm_conta"
+
+    id: int | None = Field(default=None, primary_key=True)
+    nome: str = Field(max_length=120)
+    ativo: bool = True
+    criado_em: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class ContaNumero(SQLModel, table=True):
+    """De qual conta é cada número de WhatsApp (instância da Evolution).
+    Número que não está aqui é da WEAP (conta 1)."""
+
+    __tablename__ = "crm_conta_numero"
+
+    instancia: str = Field(max_length=120, primary_key=True)
+    conta_id: int = Field(
+        sa_column=Column(
+            Integer,
+            ForeignKey("crm_conta.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        )
+    )
+
+
 # ---------- Funil (kanban) ----------
 class Negocio(SQLModel, table=True):
     """Um card do funil: um lead do disparo (chave = 55 + DDD + 8 últimos dígitos, como no banco do agente)."""
@@ -113,6 +161,16 @@ class Negocio(SQLModel, table=True):
 
     id: int | None = Field(default=None, primary_key=True)
     chave: str = Field(max_length=20, unique=True, index=True)
+    conta_id: int = Field(
+        default=CONTA_WEAP,
+        sa_column=Column(
+            Integer,
+            ForeignKey("crm_conta.id"),
+            nullable=False,
+            server_default=str(CONTA_WEAP),
+            index=True,
+        ),
+    )
     telefone: str | None = Field(default=None, max_length=40)
     nome: str = Field(default="", max_length=255)
     cnpj: str | None = Field(default=None, max_length=14)

@@ -1,18 +1,20 @@
 import uuid
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import col, func, select
 
-from app import crud
+from app import contas, crud
 from app.api.deps import (
     CurrentUser,
     SessionDep,
+    e_admin_weap,
     get_current_active_superuser,
 )
 from app.core.config import settings
 from app.core.security import get_password_hash, verify_password
 from app.models import (
+    Conta,
     Message,
     UpdatePassword,
     User,
@@ -28,35 +30,64 @@ from app.utils import generate_new_account_email, send_email
 router = APIRouter(prefix="/users", tags=["users"])
 
 
+def _da_conta(session: SessionDep, u: User, user_id: uuid.UUID) -> User | None:
+    """O usuário, se quem pede pode mexer nele (o administrador da WEAP vê todas as contas)."""
+    alvo = session.get(User, user_id)
+    if alvo and not e_admin_weap(u) and alvo.conta_id != u.conta_id:
+        return None
+    return alvo
+
+
+def _checa_conta(session: SessionDep, dados: Any, conta_id: int) -> None:
+    """A conta existe e os números do usuário são dela (número de outra conta é ignorado)."""
+    if not session.get(Conta, conta_id):
+        raise HTTPException(status_code=422, detail="Conta não encontrada.")
+    if dados.numeros:
+        dados.numeros = contas.filtra(contas.mapa(session), dados.numeros, conta_id)
+
+
 @router.get(
     "/",
-    dependencies=[Depends(get_current_active_superuser)],
     response_model=UsersPublic,
 )
-def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
+def read_users(
+    session: SessionDep,
+    current_user: Annotated[User, Depends(get_current_active_superuser)],
+    skip: int = 0,
+    limit: int = 100,
+) -> Any:
     """
-    Retrieve users.
+    Retrieve users (da conta de quem pede; o administrador da WEAP vê todas).
     """
 
     count_statement = select(func.count()).select_from(User)
-    count = session.exec(count_statement).one()
-
     statement = (
         select(User).order_by(col(User.created_at).desc()).offset(skip).limit(limit)
     )
+    if not e_admin_weap(current_user):
+        count_statement = count_statement.where(User.conta_id == current_user.conta_id)
+        statement = statement.where(User.conta_id == current_user.conta_id)
+    count = session.exec(count_statement).one()
+
     users = session.exec(statement).all()
 
     users_public = [UserPublic.model_validate(user) for user in users]
     return UsersPublic(data=users_public, count=count)
 
 
-@router.post(
-    "/", dependencies=[Depends(get_current_active_superuser)], response_model=UserPublic
-)
-def create_user(*, session: SessionDep, user_in: UserCreate) -> Any:
+@router.post("/", response_model=UserPublic)
+def create_user(
+    *,
+    session: SessionDep,
+    current_user: Annotated[User, Depends(get_current_active_superuser)],
+    user_in: UserCreate,
+) -> Any:
     """
-    Create new user.
+    Create new user (na conta de quem cria; o administrador da WEAP escolhe a conta).
     """
+    if not e_admin_weap(current_user) or not user_in.conta_id:
+        user_in.conta_id = current_user.conta_id
+    _checa_conta(session, user_in, user_in.conta_id)
     user = crud.get_user_by_email(session=session, email=user_in.email)
     if user:
         raise HTTPException(
@@ -169,7 +200,7 @@ def read_user_by_id(
     """
     Get a specific user by id.
     """
-    user = session.get(User, user_id)
+    user = _da_conta(session, current_user, user_id)
     if user == current_user:
         return user
     if not current_user.is_superuser:
@@ -184,12 +215,12 @@ def read_user_by_id(
 
 @router.patch(
     "/{user_id}",
-    dependencies=[Depends(get_current_active_superuser)],
     response_model=UserPublic,
 )
 def update_user(
     *,
     session: SessionDep,
+    current_user: Annotated[User, Depends(get_current_active_superuser)],
     user_id: uuid.UUID,
     user_in: UserUpdate,
 ) -> Any:
@@ -197,7 +228,11 @@ def update_user(
     Update a user.
     """
 
-    db_user = session.get(User, user_id)
+    db_user = _da_conta(session, current_user, user_id)
+    if db_user:
+        if not e_admin_weap(current_user):
+            user_in.conta_id = None
+        _checa_conta(session, user_in, user_in.conta_id or db_user.conta_id)
     if not db_user:
         raise HTTPException(
             status_code=404,
@@ -214,14 +249,16 @@ def update_user(
     return db_user
 
 
-@router.delete("/{user_id}", dependencies=[Depends(get_current_active_superuser)])
+@router.delete("/{user_id}")
 def delete_user(
-    session: SessionDep, current_user: CurrentUser, user_id: uuid.UUID
+    session: SessionDep,
+    current_user: Annotated[User, Depends(get_current_active_superuser)],
+    user_id: uuid.UUID,
 ) -> Message:
     """
     Delete a user.
     """
-    user = session.get(User, user_id)
+    user = _da_conta(session, current_user, user_id)
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     if user == current_user:

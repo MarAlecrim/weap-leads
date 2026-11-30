@@ -102,10 +102,24 @@ export type Conexoes = {
     falhas: Array<(string)>;
 };
 
+export type ContaDados = {
+    nome: string;
+    ativo?: boolean;
+    numeros?: Array<(string)>;
+};
+
 export type Contagem = {
     empresas: number;
     mensagens: number;
     respostas: number;
+};
+
+export type ContaPublica = {
+    id: number;
+    nome: string;
+    ativo: boolean;
+    numeros: Array<(string)>;
+    usuarios: number;
 };
 
 export type ConversaItem = {
@@ -276,6 +290,11 @@ export type Mensagem = {
 
 export type Message = {
     message: string;
+};
+
+export type MinhaConta = {
+    id: number;
+    nome: string;
 };
 
 export type NegocioAtualiza = {
@@ -453,6 +472,7 @@ export type UserCreate = {
     perfil?: string;
     numeros?: Array<(string)>;
     password: string;
+    conta_id?: (number | null);
 };
 
 export type UserPublic = {
@@ -463,6 +483,7 @@ export type UserPublic = {
     perfil?: string;
     numeros?: Array<(string)>;
     id: string;
+    conta_id?: number;
     created_at?: (string | null);
 };
 
@@ -485,6 +506,7 @@ export type UserUpdate = {
     perfil?: (string | null);
     numeros?: (Array<(string)> | null);
     password?: (string | null);
+    conta_id?: (number | null);
 };
 
 export type UserUpdateMe = {
@@ -501,6 +523,23 @@ export type ValidationError = {
         [key: string]: unknown;
     };
 };
+
+export type ContasMinhaResponse = (MinhaConta);
+
+export type ContasListarResponse = (Array<ContaPublica>);
+
+export type ContasCriarData = {
+    requestBody: ContaDados;
+};
+
+export type ContasCriarResponse = (ContaPublica);
+
+export type ContasAlterarData = {
+    contaId: number;
+    requestBody: ContaDados;
+};
+
+export type ContasAlterarResponse = (ContaPublica);
 
 export type ConversasConversasData = {
     busca?: string;

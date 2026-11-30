@@ -7,8 +7,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from app.api.deps import CurrentUser, SessionDep, get_current_active_superuser
+from app import contas
+from app.api.deps import CurrentUser, SessionDep, get_current_weap_admin
 from app.leads import evolution, repo, texto
+from app.models import CONTA_WEAP
 
 router = APIRouter(prefix="/leads", tags=["leads"])
 
@@ -349,29 +351,35 @@ def buscar(
 
 
 @router.get("/clientes", response_model=list[Cliente])
-def clientes(session: SessionDep, _u: CurrentUser) -> Any:
-    """Clientes atuais da Weap e o perfil deles na Receita (base da nota)."""
+def clientes(session: SessionDep, u: CurrentUser) -> Any:
+    """Clientes atuais da Weap e o perfil deles na Receita (base da nota). Só a conta da WEAP."""
+    if u.conta_id != CONTA_WEAP:
+        return []
     return [Cliente(**c) for c in repo.clientes(session)]
 
 
 @router.get("/fila", response_model=FilaResumo | None)
-def fila(_u: CurrentUser) -> Any:
-    """Situação da fila do disparo no banco do agente (vazio se não estiver ligado)."""
-    r = repo.resumo_fila()
+def fila(session: SessionDep, u: CurrentUser) -> Any:
+    """Situação da fila do disparo da conta no banco do agente (vazio se não estiver ligado)."""
+    r = repo.resumo_fila(*contas.fila(session, u.conta_id))
     return FilaResumo(**r) if r else None
 
 
 @router.get("/numeros", response_model=list[Numero] | None)
-def numeros(_u: CurrentUser) -> Any:
-    """Números de WhatsApp do disparo, com os estados de cada um (vazio se o banco do agente não estiver ligado)."""
+def numeros(session: SessionDep, u: CurrentUser) -> Any:
+    """Números de WhatsApp do disparo da conta, com os estados de cada um
+    (vazio se o banco do agente não estiver ligado)."""
     r = repo.numeros()
-    return [Numero(**n) for n in r] if r is not None else None
+    if r is None:
+        return None
+    m = contas.mapa(session)
+    return [Numero(**n) for n in r if contas.do_numero(m, n["instancia"]) == u.conta_id]
 
 
 @router.get(
     "/numeros/conexao",
     response_model=Conexoes,
-    dependencies=[Depends(get_current_active_superuser)],
+    dependencies=[Depends(get_current_weap_admin)],
 )
 def conexao_dos_numeros() -> Any:
     """Se cada número está conectado na Evolution (só administrador)."""
@@ -381,7 +389,7 @@ def conexao_dos_numeros() -> Any:
 @router.post(
     "/numeros",
     status_code=201,
-    dependencies=[Depends(get_current_active_superuser)],
+    dependencies=[Depends(get_current_weap_admin)],
 )
 def criar_numero(dados: NumeroDados) -> None:
     """Cadastra um número de WhatsApp do disparo (só administrador)."""
@@ -390,7 +398,7 @@ def criar_numero(dados: NumeroDados) -> None:
 
 @router.put(
     "/numeros/{instancia}",
-    dependencies=[Depends(get_current_active_superuser)],
+    dependencies=[Depends(get_current_weap_admin)],
 )
 def alterar_numero(instancia: str, dados: NumeroDados) -> None:
     """Muda estados, responsável, celular de aviso e ligado/desligado de um número (só administrador)."""
@@ -401,7 +409,7 @@ def alterar_numero(instancia: str, dados: NumeroDados) -> None:
 @router.get(
     "/nichos",
     response_model=list[Nicho],
-    dependencies=[Depends(get_current_active_superuser)],
+    dependencies=[Depends(get_current_weap_admin)],
 )
 def nichos(session: SessionDep) -> Any:
     """Nichos da busca e as atividades (CNAE) de cada um (só administrador)."""
@@ -419,7 +427,7 @@ def _salva_nicho(session: SessionDep, dados: NichoDados, antigo: str | None) -> 
 @router.post(
     "/nichos",
     status_code=201,
-    dependencies=[Depends(get_current_active_superuser)],
+    dependencies=[Depends(get_current_weap_admin)],
 )
 def criar_nicho(session: SessionDep, dados: NichoDados) -> str:
     """Cria um nicho para a busca (só administrador). Devolve o id do nicho."""
@@ -428,7 +436,7 @@ def criar_nicho(session: SessionDep, dados: NichoDados) -> str:
 
 @router.put(
     "/nichos/{nicho}",
-    dependencies=[Depends(get_current_active_superuser)],
+    dependencies=[Depends(get_current_weap_admin)],
 )
 def alterar_nicho(session: SessionDep, nicho: str, dados: NichoDados) -> str:
     """Muda o nome e as atividades de um nicho (só administrador)."""
@@ -438,7 +446,7 @@ def alterar_nicho(session: SessionDep, nicho: str, dados: NichoDados) -> str:
 @router.delete(
     "/nichos/{nicho}",
     status_code=204,
-    dependencies=[Depends(get_current_active_superuser)],
+    dependencies=[Depends(get_current_weap_admin)],
 )
 def apagar_nicho(session: SessionDep, nicho: str) -> None:
     """Tira um nicho da lista da busca (só administrador)."""
@@ -457,16 +465,36 @@ def ficha(
     return LeadFicha(**r)
 
 
+def _instancias_da_conta(
+    session: SessionDep, conta_id: int, escolhidas: list[str]
+) -> list[str]:
+    m = contas.mapa(session)
+    if fora := [i for i in escolhidas if i and contas.do_numero(m, i) != conta_id]:
+        raise HTTPException(
+            status_code=422, detail=f"Número de outra conta: {', '.join(fora)}"
+        )
+    if conta_id == CONTA_WEAP or escolhidas:
+        return escolhidas
+    ligados = {n["instancia"] for n in (repo.numeros() or []) if n["ativo"]}
+    da_conta = [i for i in contas.numeros(session, conta_id) if i in ligados]
+    if not da_conta:
+        raise HTTPException(
+            status_code=409,
+            detail="Esta conta ainda não tem número de WhatsApp ligado para o disparo.",
+        )
+    return da_conta
+
+
 @router.post("/disparo", response_model=FilaResultado)
 def mandar_para_disparo(
     session: SessionDep, u: CurrentUser, pedido: PlanilhaPedido
 ) -> Any:
-    """Coloca os leads (marcados ou do filtro, até 3.000) na fila do disparo do n8n."""
+    """Coloca os leads (marcados ou do filtro, até 3.000) na fila do disparo do n8n.
+    Só com números da conta; o cliente sem escolha manda para todos os números ligados dele."""
+    instancias = _instancias_da_conta(session, u.conta_id, pedido.instancias)
     linhas = _linhas_do_pedido(session, pedido)
     try:
-        return FilaResultado(
-            **repo.mandar_para_fila(linhas, u.email, pedido.instancias)
-        )
+        return FilaResultado(**repo.mandar_para_fila(linhas, u.email, instancias))
     except repo.SemBancoDoAgente:
         raise HTTPException(
             status_code=503, detail="O CRM ainda não está ligado ao banco do disparo."

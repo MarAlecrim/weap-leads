@@ -13,6 +13,7 @@ from sqlalchemy import or_, text
 from sqlmodel import col, select
 from sqlmodel.sql.expression import SelectOfScalar
 
+from app import contas
 from app.api.deps import CurrentUser, SessionDep
 from app.funil import etapas, sincronia
 from app.leads import repo, whatsapp
@@ -141,6 +142,8 @@ def ve_tudo(u: User) -> bool:
 
 
 def _visiveis(stmt: SelectOfScalar[Negocio], u: User) -> SelectOfScalar[Negocio]:
+    """Cards da conta do usuário; o vendedor só vê os dele (responsável ou número dele)."""
+    stmt = stmt.where(Negocio.conta_id == u.conta_id)
     if ve_tudo(u):
         return stmt
     return stmt.where(
@@ -255,8 +258,9 @@ def _nomes(session: SessionDep) -> dict[Any, str]:
     }
 
 
-def _rotulos_numeros(session: SessionDep) -> dict[str, str]:
-    """Instância -> "7187 · Fabiano" (sdr_instancias do agente, mais as que já aparecem no funil)."""
+def _rotulos_numeros(session: SessionDep, conta_id: int) -> dict[str, str]:
+    """Instância -> "7187 · Fabiano" (sdr_instancias do agente, mais as que já aparecem no funil),
+    só os números da conta."""
     numeros: dict[str, str] = {}
     eng = repo._engine_agente()
     if eng:
@@ -274,16 +278,21 @@ def _rotulos_numeros(session: SessionDep) -> dict[str, str]:
                     )
         except Exception:
             pass
-    for (inst,) in session.execute(select(Negocio.instancia).distinct()).all():
+    for (inst,) in session.execute(
+        select(Negocio.instancia).where(Negocio.conta_id == conta_id).distinct()
+    ).all():
         if inst and inst not in numeros:
             numeros[inst] = _numero(inst) or inst
-    return numeros
+    m = contas.mapa(session)
+    return {k: v for k, v in numeros.items() if contas.do_numero(m, k) == conta_id}
 
 
 @router.get("/opcoes", response_model=FunilOpcoes)
-def opcoes(session: SessionDep, _u: CurrentUser) -> Any:
-    numeros = _rotulos_numeros(session)
-    users = session.exec(select(User).where(User.is_active)).all()
+def opcoes(session: SessionDep, u: CurrentUser) -> Any:
+    numeros = _rotulos_numeros(session, u.conta_id)
+    users = session.exec(
+        select(User).where(User.is_active, User.conta_id == u.conta_id)
+    ).all()
     return FunilOpcoes(
         etapas=[Item(id=e, nome=n) for e, n in etapas.ETAPAS],
         servicos=[Servico(id=s, nome=n, valor_cents=v) for s, n, v in etapas.SERVICOS],
@@ -325,6 +334,7 @@ SELECT instancia, dia, GROUPING(instancia) AS sem_inst, GROUPING(dia) AS sem_dia
        max(criado_em) FILTER (WHERE autor = 'disparo') AS ultimo_envio
   FROM m
  WHERE (CAST(:todas AS boolean) OR instancia = ANY(:inst))
+   AND NOT instancia = ANY(:fora)
  GROUP BY GROUPING SETS ((instancia, dia), (instancia), (dia), ())
 """
 
@@ -356,9 +366,13 @@ class Desempenho(BaseModel):
 
 
 def desempenho_do_agente(
-    instancias: list[str] | None, dias: int, hoje: date
+    instancias: list[str] | None,
+    dias: int,
+    hoje: date,
+    excluir: list[str] | None = None,
 ) -> list[dict[str, Any]] | None:
-    """Linhas cruas do agente (ver _SQL_DESEMPENHO). None se o CRM não estiver ligado ao agente."""
+    """Linhas cruas do agente (ver _SQL_DESEMPENHO). None se o CRM não estiver ligado ao agente.
+    `instancias` None = todas, menos as de `excluir` (números de outras contas)."""
     eng = repo._engine_agente()
     if not eng:
         return None
@@ -372,6 +386,7 @@ def desempenho_do_agente(
                     "inicio": inicio,
                     "todas": instancias is None,
                     "inst": instancias or [],
+                    "fora": excluir or [],
                 },
             )
         ]
@@ -436,21 +451,23 @@ def desempenho(
     """Por número de WhatsApp: empresas abordadas, mensagens do disparo e respostas, por dia (Brasília).
     O vendedor só vê os números dele."""
     hoje = datetime.now(SP).date()
-    instancias: list[str] | None = None if ve_tudo(u) else list(u.numeros or [])
+    instancias, excluir = contas.visiveis(session, u, ve_tudo(u))
     if instancia is not None:
-        if instancias is not None and instancia not in instancias:
+        if (instancias is not None and instancia not in instancias) or (
+            excluir and instancia in excluir
+        ):
             instancias = []
         else:
             instancias = [instancia]
     vazio = montar_desempenho([], {}, dias, hoje)
     try:
-        linhas = desempenho_do_agente(instancias, dias, hoje)
+        linhas = desempenho_do_agente(instancias, dias, hoje, excluir)
     except Exception:
         linhas = None
     if linhas is None:
         vazio.disponivel = False
         return vazio
-    return montar_desempenho(linhas, _rotulos_numeros(session), dias, hoje)
+    return montar_desempenho(linhas, _rotulos_numeros(session, u.conta_id), dias, hoje)
 
 
 @router.get("/", response_model=Funil)
@@ -663,7 +680,8 @@ def atualizar(
             raise HTTPException(status_code=422, detail="Valor inválido.")
         n.valor_cents = d["valor_cents"]
     if "responsavel_id" in d:
-        if d["responsavel_id"] and not session.get(User, d["responsavel_id"]):
+        resp = session.get(User, d["responsavel_id"]) if d["responsavel_id"] else None
+        if d["responsavel_id"] and (not resp or resp.conta_id != n.conta_id):
             raise HTTPException(status_code=422, detail="Responsável não encontrado.")
         n.responsavel_id = d["responsavel_id"]
     if "perdido_motivo" in d and n.etapa == "perdido":

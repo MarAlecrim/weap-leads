@@ -3,7 +3,79 @@
 import type { CancelablePromise } from './core/CancelablePromise';
 import { OpenAPI } from './core/OpenAPI';
 import { request as __request } from './core/request';
-import type { ConversasConversasData, ConversasConversasResponse, FunilOpcoesResponse, FunilDesempenhoData, FunilDesempenhoResponse, FunilFunilData, FunilFunilResponse, FunilFichaData, FunilFichaResponse, FunilAtualizarData, FunilAtualizarResponse, FunilNovaNotaData, FunilNovaNotaResponse, FunilResponderData, FunilResponderResponse, FunilLigarIaData, FunilLigarIaResponse, LeadsOpcoesResponse, LeadsBuscarData, LeadsBuscarResponse, LeadsClientesResponse, LeadsFilaResponse, LeadsNumerosResponse, LeadsCriarNumeroData, LeadsCriarNumeroResponse, LeadsConexaoDosNumerosResponse, LeadsAlterarNumeroData, LeadsAlterarNumeroResponse, LeadsNichosResponse, LeadsCriarNichoData, LeadsCriarNichoResponse, LeadsAlterarNichoData, LeadsAlterarNichoResponse, LeadsApagarNichoData, LeadsApagarNichoResponse, LeadsFichaData, LeadsFichaResponse, LeadsMandarParaDisparoData, LeadsMandarParaDisparoResponse, LeadsPlanilhaData, LeadsPlanilhaResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, PainelPainelResponse, PrivateCreateUserData, PrivateCreateUserResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse } from './types.gen';
+import type { ContasMinhaResponse, ContasListarResponse, ContasCriarData, ContasCriarResponse, ContasAlterarData, ContasAlterarResponse, ConversasConversasData, ConversasConversasResponse, FunilOpcoesResponse, FunilDesempenhoData, FunilDesempenhoResponse, FunilFunilData, FunilFunilResponse, FunilFichaData, FunilFichaResponse, FunilAtualizarData, FunilAtualizarResponse, FunilNovaNotaData, FunilNovaNotaResponse, FunilResponderData, FunilResponderResponse, FunilLigarIaData, FunilLigarIaResponse, LeadsOpcoesResponse, LeadsBuscarData, LeadsBuscarResponse, LeadsClientesResponse, LeadsFilaResponse, LeadsNumerosResponse, LeadsCriarNumeroData, LeadsCriarNumeroResponse, LeadsConexaoDosNumerosResponse, LeadsAlterarNumeroData, LeadsAlterarNumeroResponse, LeadsNichosResponse, LeadsCriarNichoData, LeadsCriarNichoResponse, LeadsAlterarNichoData, LeadsAlterarNichoResponse, LeadsApagarNichoData, LeadsApagarNichoResponse, LeadsFichaData, LeadsFichaResponse, LeadsMandarParaDisparoData, LeadsMandarParaDisparoResponse, LeadsPlanilhaData, LeadsPlanilhaResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, PainelPainelResponse, PrivateCreateUserData, PrivateCreateUserResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse } from './types.gen';
+
+export class ContasService {
+    /**
+     * Minha
+     * Conta de quem está logado.
+     * @returns MinhaConta Successful Response
+     * @throws ApiError
+     */
+    public static minha(): CancelablePromise<ContasMinhaResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/contas/minha'
+        });
+    }
+    
+    /**
+     * Listar
+     * Todas as contas, com números e quantos usuários (só administrador da WEAP).
+     * @returns ContaPublica Successful Response
+     * @throws ApiError
+     */
+    public static listar(): CancelablePromise<ContasListarResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/contas/'
+        });
+    }
+    
+    /**
+     * Criar
+     * Cria a conta de um cliente (só administrador da WEAP).
+     * @param data The data for the request.
+     * @param data.requestBody
+     * @returns ContaPublica Successful Response
+     * @throws ApiError
+     */
+    public static criar(data: ContasCriarData): CancelablePromise<ContasCriarResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/contas/',
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Alterar
+     * Muda nome, ligada/desligada e os números da conta (só administrador da WEAP).
+     * @param data The data for the request.
+     * @param data.contaId
+     * @param data.requestBody
+     * @returns ContaPublica Successful Response
+     * @throws ApiError
+     */
+    public static alterar(data: ContasAlterarData): CancelablePromise<ContasAlterarResponse> {
+        return __request(OpenAPI, {
+            method: 'PUT',
+            url: '/api/v1/contas/{conta_id}',
+            path: {
+                conta_id: data.contaId
+            },
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+}
 
 export class ConversasService {
     /**
@@ -295,7 +367,7 @@ export class LeadsService {
     
     /**
      * Clientes
-     * Clientes atuais da Weap e o perfil deles na Receita (base da nota).
+     * Clientes atuais da Weap e o perfil deles na Receita (base da nota). Só a conta da WEAP.
      * @returns Cliente Successful Response
      * @throws ApiError
      */
@@ -308,7 +380,7 @@ export class LeadsService {
     
     /**
      * Fila
-     * Situação da fila do disparo no banco do agente (vazio se não estiver ligado).
+     * Situação da fila do disparo da conta no banco do agente (vazio se não estiver ligado).
      * @returns unknown Successful Response
      * @throws ApiError
      */
@@ -321,7 +393,8 @@ export class LeadsService {
     
     /**
      * Numeros
-     * Números de WhatsApp do disparo, com os estados de cada um (vazio se o banco do agente não estiver ligado).
+     * Números de WhatsApp do disparo da conta, com os estados de cada um
+     * (vazio se o banco do agente não estiver ligado).
      * @returns unknown Successful Response
      * @throws ApiError
      */
@@ -495,6 +568,7 @@ export class LeadsService {
     /**
      * Mandar Para Disparo
      * Coloca os leads (marcados ou do filtro, até 3.000) na fila do disparo do n8n.
+     * Só com números da conta; o cliente sem escolha manda para todos os números ligados dele.
      * @param data The data for the request.
      * @param data.requestBody
      * @returns FilaResultado Successful Response
@@ -669,7 +743,7 @@ export class PrivateService {
 export class UsersService {
     /**
      * Read Users
-     * Retrieve users.
+     * Retrieve users (da conta de quem pede; o administrador da WEAP vê todas).
      * @param data The data for the request.
      * @param data.skip
      * @param data.limit
@@ -692,7 +766,7 @@ export class UsersService {
     
     /**
      * Create User
-     * Create new user.
+     * Create new user (na conta de quem cria; o administrador da WEAP escolhe a conta).
      * @param data The data for the request.
      * @param data.requestBody
      * @returns UserPublic Successful Response
