@@ -357,6 +357,7 @@ export type Numero = {
     cidade?: string;
     ativo: boolean;
     ufs: Array<(string)>;
+    conta?: string;
 };
 
 /**
@@ -678,6 +679,10 @@ export type LeadsBuscarResponse = (LeadsPagina);
 export type LeadsClientesResponse = (Array<Cliente>);
 
 export type LeadsFilaResponse = ((FilaResumo | null));
+
+export type LeadsNumerosData = {
+    todas?: boolean;
+};
 
 export type LeadsNumerosResponse = ((Array<Numero> | null));
 

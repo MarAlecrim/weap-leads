@@ -1814,6 +1814,11 @@ export const NumeroSchema = {
             },
             type: 'array',
             title: 'Ufs'
+        },
+        conta: {
+            type: 'string',
+            title: 'Conta',
+            default: ''
         }
     },
     type: 'object',
