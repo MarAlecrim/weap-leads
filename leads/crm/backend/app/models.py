@@ -159,6 +159,29 @@ class ContaNumero(SQLModel, table=True):
     )
 
 
+class WhatsappPendente(SQLModel, table=True):
+    """Número que a conta começou a conectar pela tela (instância criada na Evolution, esperando
+    o QR code ser lido). Quando conecta, vira linha em sdr_instancias e sai daqui."""
+
+    __tablename__ = "crm_whatsapp_pendente"
+
+    instancia: str = Field(max_length=120, primary_key=True)
+    conta_id: int = Field(
+        sa_column=Column(
+            Integer,
+            ForeignKey("crm_conta.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        )
+    )
+    responsavel: str = Field(max_length=120)
+    aviso: str = Field(max_length=20)
+    criado_em: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
 # ---------- Funil (kanban) ----------
 class Negocio(SQLModel, table=True):
     """Um card do funil: um lead do disparo (chave = 55 + DDD + 8 últimos dígitos, como no banco do agente)."""

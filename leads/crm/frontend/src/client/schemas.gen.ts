@@ -647,6 +647,38 @@ export const ColunaSchema = {
     title: 'Coluna'
 } as const;
 
+export const ConexaoSchema = {
+    properties: {
+        instancia: {
+            type: 'string',
+            title: 'Instancia'
+        },
+        estado: {
+            type: 'string',
+            title: 'Estado'
+        },
+        qr: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Qr'
+        },
+        numero: {
+            type: 'string',
+            title: 'Numero',
+            default: ''
+        }
+    },
+    type: 'object',
+    required: ['instancia', 'estado'],
+    title: 'Conexao'
+} as const;
+
 export const ConexoesSchema = {
     properties: {
         configurado: {
@@ -1565,6 +1597,39 @@ export const MessageSchema = {
     title: 'Message'
 } as const;
 
+export const MeuNumeroSchema = {
+    properties: {
+        instancia: {
+            type: 'string',
+            title: 'Instancia'
+        },
+        numero: {
+            type: 'string',
+            title: 'Numero'
+        },
+        responsavel: {
+            type: 'string',
+            title: 'Responsavel'
+        },
+        aviso: {
+            type: 'string',
+            title: 'Aviso'
+        },
+        estado: {
+            type: 'string',
+            title: 'Estado'
+        },
+        pendente: {
+            type: 'boolean',
+            title: 'Pendente',
+            default: false
+        }
+    },
+    type: 'object',
+    required: ['instancia', 'numero', 'responsavel', 'aviso', 'estado'],
+    title: 'MeuNumero'
+} as const;
+
 export const MinhaContaSchema = {
     properties: {
         id: {
@@ -1778,6 +1843,31 @@ export const NovaNotaSchema = {
     type: 'object',
     required: ['texto'],
     title: 'NovaNota'
+} as const;
+
+export const NovoNumeroSchema = {
+    properties: {
+        responsavel: {
+            type: 'string',
+            maxLength: 120,
+            minLength: 2,
+            title: 'Responsavel'
+        },
+        aviso: {
+            type: 'string',
+            maxLength: 20,
+            minLength: 8,
+            title: 'Aviso'
+        },
+        aceite: {
+            type: 'boolean',
+            title: 'Aceite',
+            default: false
+        }
+    },
+    type: 'object',
+    required: ['responsavel', 'aviso'],
+    title: 'NovoNumero'
 } as const;
 
 export const NumeroSchema = {

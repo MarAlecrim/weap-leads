@@ -94,6 +94,13 @@ export type Coluna = {
     cards: Array<Card>;
 };
 
+export type Conexao = {
+    instancia: string;
+    estado: string;
+    qr?: (string | null);
+    numero?: string;
+};
+
 export type Conexoes = {
     configurado: boolean;
     estados: {
@@ -303,6 +310,15 @@ export type Message = {
     message: string;
 };
 
+export type MeuNumero = {
+    instancia: string;
+    numero: string;
+    responsavel: string;
+    aviso: string;
+    estado: string;
+    pendente?: boolean;
+};
+
 export type MinhaConta = {
     id: number;
     nome: string;
@@ -347,6 +363,12 @@ export type NovaMensagem = {
 
 export type NovaNota = {
     texto: string;
+};
+
+export type NovoNumero = {
+    responsavel: string;
+    aviso: string;
+    aceite?: boolean;
 };
 
 export type Numero = {
@@ -836,3 +858,29 @@ export type UtilsTestEmailData = {
 export type UtilsTestEmailResponse = (Message);
 
 export type UtilsHealthCheckResponse = (boolean);
+
+export type WhatsappMeusNumerosResponse = (Array<MeuNumero>);
+
+export type WhatsappConectarNumeroData = {
+    requestBody: NovoNumero;
+};
+
+export type WhatsappConectarNumeroResponse = (Conexao);
+
+export type WhatsappSituacaoDoNumeroData = {
+    instancia: string;
+};
+
+export type WhatsappSituacaoDoNumeroResponse = (Conexao);
+
+export type WhatsappDesconectarNumeroData = {
+    instancia: string;
+};
+
+export type WhatsappDesconectarNumeroResponse = (Conexao);
+
+export type WhatsappCancelarConexaoData = {
+    instancia: string;
+};
+
+export type WhatsappCancelarConexaoResponse = (void);

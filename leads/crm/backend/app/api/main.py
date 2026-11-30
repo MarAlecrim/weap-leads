@@ -10,6 +10,7 @@ from app.api.routes import (
     private,
     users,
     utils,
+    whatsapp,
 )
 from app.core.config import settings
 
@@ -22,6 +23,7 @@ api_router.include_router(funil.router)
 api_router.include_router(painel.router)
 api_router.include_router(conversas.router)
 api_router.include_router(contas.router)
+api_router.include_router(whatsapp.router)
 
 if settings.ENVIRONMENT == "local":
     api_router.include_router(private.router)
