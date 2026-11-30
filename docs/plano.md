@@ -53,3 +53,31 @@ O 41 98861-0859 (Weap-0859) prospecta só oficinas mecânicas, oferecendo site e
 Começo da fase 3. Menu Conversas com a aba "Esperando você": o vendedor lê a conversa, responde pelo mesmo número da Evolution e assume ou devolve a conversa para a IA. A mensagem do CRM pausa a IA, como a escrita no celular. Instalação: `n8n/atualizacao-conversa-no-crm/LEIA-ME.md`.
 
 Próximos passos da caixa: link da conversa no aviso de lead interessado, ouvir áudio e ver imagem do lead, transcrição de áudio, resumo da IA ao assumir, respostas prontas e mandar arquivo.
+
+## Clientto: o CRM vendido como serviço (30/11/2026)
+
+Plano de negócio (preços, concorrentes, LGPD, fases): https://claude.ai/artifact/1GvCjcS3iuVUcSw1fuZYCN
+
+Decisões do Márcio:
+
+- **Nome:** Clientto. Domínio principal clientto.com.br; clientto.app só para proteger o nome. O sistema fica em app.clientto.com.br.
+- **Mesmo sistema e mesma base:** roda no servidor do CRM (37.60.227.24), lendo o mesmo schema `receita`. A WEAP vira a primeira conta, e o leads.weap.com.br continua apontando para lá. Os outros estados entram aos poucos, um por vez, olhando o disco.
+- **Piloto:** 2 clientes da WEAP, conta criada à mão, cobrança manual por Pix.
+- **Bloqueio do WhatsApp:** o risco é do cliente, e o sistema tem travas e avisos para que isso não sobre para a WEAP.
+
+### Fase 1: antes do primeiro cliente entrar
+
+1. **Contas separadas.** Tabela `crm_conta` e `conta_id` em usuário, card do funil, histórico e notas; toda rota filtra pela conta de quem está logado. A chave do card deixa de ser única no sistema e passa a ser única por conta. Tudo o que existe hoje vira a conta 1 (WEAP). Dois níveis de administrador: o da WEAP (vê tudo) e o da conta (só a dele).
+2. **Disparo por conta.** `conta_id` em `sdr_instancias` e `sdr_fila` (banco weap_sdr). A leva de um cliente só sai pelos números da conta dele, e a tela de Conversas só mostra conversas desses números. No piloto, cada número novo ganha a sua cópia do workflow de disparo no n8n, como hoje; o workflow único que lê a configuração da conta fica para a fase 2.
+3. **Conectar o WhatsApp pela tela** (no Clientto e no leads.weap.com.br). O CRM já usa a chave da Evolution guardada em `EVOLUTION_APIS`. A tela cria a instância no zap7 (nome `clientto-<conta>-<número>`), mostra o QR code, acompanha o estado (conectado, conectando, desconectado), aponta o webhook para o agente (`weap-agente`) e cadastra o número em `sdr_instancias` com a conta. Também permite desconectar. A chave nunca vai para o navegador.
+4. **Créditos.** Cada conta tem leads por mês. Exportar a planilha e mandar ao disparo gastam 1 crédito por lead; ver na tela não gasta, e o telefone aparece mascarado. Tabela de consumo com quem, quando, quantos e quais filtros.
+5. **Travas contra bloqueio:**
+    - aquecimento: número novo começa com 20 contatos por dia e sobe 10 por dia até o teto do plano;
+    - teto de contatos por número por dia e intervalo mínimo entre mensagens;
+    - só em dias úteis e horário comercial (regra de feriados que já existe);
+    - pausa automática do número quando ele cai (monitor de conexão que já existe) ou quando muitos leads pedem para parar;
+    - lista única de descadastro (`sdr_descadastro`): quem pede para parar sai para todas as contas, e o "Pega lead da fila" pula esse telefone;
+    - na tela de conectar, aviso e aceite: o número é do cliente, o risco de bloqueio é dele, e as recomendações (chip já usado, foto e nome da empresa, não usar o número principal).
+6. **Capacidade.** A Evolution (zap7) está no mesmo servidor do n8n (62.171.153.0). Cada número ocupa memória: acompanhar o uso e, ao passar de 75% da memória, levar os números dos clientes para uma Evolution separada.
+
+Fica para depois: cobrança pelo Asaas, cadastro aberto ao público, workflow único de disparo, termos de uso revisados por advogado.
