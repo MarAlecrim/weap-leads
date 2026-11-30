@@ -3,7 +3,7 @@ from typing import Any
 from sqlmodel import Session, select
 
 from app.core.security import get_password_hash, verify_password
-from app.models import User, UserCreate, UserUpdate
+from app.models import CONTA_WEAP, User, UserCreate, UserUpdate
 
 
 def _perfil_coerente(dados: dict[str, Any], atual: str | None = None) -> None:
@@ -18,6 +18,8 @@ def _perfil_coerente(dados: dict[str, Any], atual: str | None = None) -> None:
 
 def create_user(*, session: Session, user_create: UserCreate) -> User:
     dados = user_create.model_dump()
+    if not dados.get("conta_id"):
+        dados["conta_id"] = CONTA_WEAP
     if dados.get("is_superuser"):
         dados["perfil"] = "admin"
     elif dados.get("perfil") == "admin":
@@ -32,7 +34,7 @@ def create_user(*, session: Session, user_create: UserCreate) -> User:
 
 def update_user(*, session: Session, db_user: User, user_in: UserUpdate) -> Any:
     user_data = user_in.model_dump(exclude_unset=True)
-    for campo in ("perfil", "numeros"):
+    for campo in ("perfil", "numeros", "conta_id"):
         if campo in user_data and user_data[campo] is None:
             del user_data[campo]
     _perfil_coerente(user_data, db_user.perfil)

@@ -11,7 +11,7 @@ from sqlmodel import Session
 from app.core import security
 from app.core.config import settings
 from app.core.db import engine
-from app.models import TokenPayload, User
+from app.models import CONTA_WEAP, Conta, TokenPayload, User
 
 reusable_oauth2 = OAuth2PasswordBearer(
     tokenUrl=f"{settings.API_V1_STR}/login/access-token"
@@ -43,6 +43,10 @@ def get_current_user(session: SessionDep, token: TokenDep) -> User:
         raise HTTPException(status_code=404, detail="User not found")
     if not user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user")
+    if user.conta_id != CONTA_WEAP:
+        conta = session.get(Conta, user.conta_id)
+        if not conta or not conta.ativo:
+            raise HTTPException(status_code=403, detail="Conta desativada.")
     return user
 
 
@@ -55,3 +59,16 @@ def get_current_active_superuser(current_user: CurrentUser) -> User:
             status_code=403, detail="The user doesn't have enough privileges"
         )
     return current_user
+
+
+def get_current_weap_admin(current_user: CurrentUser) -> User:
+    """Administrador da WEAP: mexe no que é de todas as contas (números, nichos, contas)."""
+    if not current_user.is_superuser or current_user.conta_id != CONTA_WEAP:
+        raise HTTPException(
+            status_code=403, detail="Só o administrador da WEAP pode fazer isso."
+        )
+    return current_user
+
+
+def e_admin_weap(u: User) -> bool:
+    return u.is_superuser and u.conta_id == CONTA_WEAP

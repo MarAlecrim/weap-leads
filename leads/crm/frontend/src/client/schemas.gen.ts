@@ -673,6 +673,64 @@ export const ConexoesSchema = {
     title: 'Conexoes'
 } as const;
 
+export const ContaDadosSchema = {
+    properties: {
+        nome: {
+            type: 'string',
+            maxLength: 120,
+            minLength: 2,
+            title: 'Nome'
+        },
+        ativo: {
+            type: 'boolean',
+            title: 'Ativo',
+            default: true
+        },
+        numeros: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Numeros',
+            default: []
+        }
+    },
+    type: 'object',
+    required: ['nome'],
+    title: 'ContaDados'
+} as const;
+
+export const ContaPublicaSchema = {
+    properties: {
+        id: {
+            type: 'integer',
+            title: 'Id'
+        },
+        nome: {
+            type: 'string',
+            title: 'Nome'
+        },
+        ativo: {
+            type: 'boolean',
+            title: 'Ativo'
+        },
+        numeros: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Numeros'
+        },
+        usuarios: {
+            type: 'integer',
+            title: 'Usuarios'
+        }
+    },
+    type: 'object',
+    required: ['id', 'nome', 'ativo', 'numeros', 'usuarios'],
+    title: 'ContaPublica'
+} as const;
+
 export const ContagemSchema = {
     properties: {
         empresas: {
@@ -1442,6 +1500,22 @@ export const MessageSchema = {
     title: 'Message'
 } as const;
 
+export const MinhaContaSchema = {
+    properties: {
+        id: {
+            type: 'integer',
+            title: 'Id'
+        },
+        nome: {
+            type: 'string',
+            title: 'Nome'
+        }
+    },
+    type: 'object',
+    required: ['id', 'nome'],
+    title: 'MinhaConta'
+} as const;
+
 export const NegocioAtualizaSchema = {
     properties: {
         etapa: {
@@ -2208,6 +2282,17 @@ export const UserCreateSchema = {
             maxLength: 128,
             minLength: 8,
             title: 'Password'
+        },
+        conta_id: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Conta Id'
         }
     },
     type: 'object',
@@ -2262,6 +2347,11 @@ export const UserPublicSchema = {
             type: 'string',
             format: 'uuid',
             title: 'Id'
+        },
+        conta_id: {
+            type: 'integer',
+            title: 'Conta Id',
+            default: 1
         },
         created_at: {
             anyOf: [
@@ -2388,6 +2478,17 @@ export const UserUpdateSchema = {
                 }
             ],
             title: 'Password'
+        },
+        conta_id: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Conta Id'
         }
     },
     type: 'object',

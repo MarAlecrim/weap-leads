@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.routes import (
+    contas,
     conversas,
     funil,
     leads,
@@ -20,6 +21,7 @@ api_router.include_router(leads.router)
 api_router.include_router(funil.router)
 api_router.include_router(painel.router)
 api_router.include_router(conversas.router)
+api_router.include_router(contas.router)
 
 if settings.ENVIRONMENT == "local":
     api_router.include_router(private.router)

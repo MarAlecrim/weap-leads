@@ -80,4 +80,6 @@ Decisões do Márcio:
     - na tela de conectar, aviso e aceite: o número é do cliente, o risco de bloqueio é dele, e as recomendações (chip já usado, foto e nome da empresa, não usar o número principal).
 6. **Capacidade.** A Evolution (zap7) está no mesmo servidor do n8n (62.171.153.0). Cada número ocupa memória: acompanhar o uso e, ao passar de 75% da memória, levar os números dos clientes para uma Evolution separada.
 
+Feito: contas separadas (item 1) no CRM, com a tela Admin → Contas. Falta o agente responder com o roteiro de cada conta (hoje o "03 - Agente" fala da WEAP para todos os números).
+
 Fica para depois: cobrança pelo Asaas, cadastro aberto ao público, workflow único de disparo, termos de uso revisados por advogado.

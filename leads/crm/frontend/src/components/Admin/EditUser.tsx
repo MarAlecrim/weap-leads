@@ -44,6 +44,7 @@ const formSchema = z
     confirm_password: z.string().optional(),
     perfil: z.string().optional(),
     numeros: z.array(z.string()).optional(),
+    conta_id: z.number().optional(),
     is_active: z.boolean().optional(),
   })
   .refine((data) => !data.password || data.password === data.confirm_password, {
@@ -72,6 +73,7 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
       full_name: user.full_name ?? undefined,
       perfil: user.perfil ?? "vendedor",
       numeros: user.numeros ?? [],
+      conta_id: user.conta_id ?? undefined,
       is_active: user.is_active,
     },
   })

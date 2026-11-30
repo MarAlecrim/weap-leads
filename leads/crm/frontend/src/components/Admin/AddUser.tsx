@@ -45,6 +45,7 @@ const formSchema = z
       .min(1, { message: "Please confirm your password" }),
     perfil: z.string(),
     numeros: z.array(z.string()),
+    conta_id: z.number().optional(),
     is_active: z.boolean(),
   })
   .refine((data) => data.password === data.confirm_password, {

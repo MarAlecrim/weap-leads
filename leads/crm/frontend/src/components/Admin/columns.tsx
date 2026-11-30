@@ -8,6 +8,8 @@ import { UserActionsMenu } from "./UserActionsMenu"
 
 export type UserTableData = UserPublic & {
   isCurrentUser: boolean
+  // nome da conta (só aparece para o administrador da WEAP, quando há clientes)
+  conta_nome?: string
 }
 
 export const columns: ColumnDef<UserTableData>[] = [
@@ -36,7 +38,12 @@ export const columns: ColumnDef<UserTableData>[] = [
     accessorKey: "email",
     header: "Email",
     cell: ({ row }) => (
-      <span className="text-muted-foreground">{row.original.email}</span>
+      <div className="flex flex-col">
+        <span className="text-muted-foreground">{row.original.email}</span>
+        {row.original.conta_nome && (
+          <span className="text-xs">{row.original.conta_nome}</span>
+        )}
+      </div>
     ),
   },
   {

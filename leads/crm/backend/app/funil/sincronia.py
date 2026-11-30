@@ -12,6 +12,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlmodel import Session, select
 
+from app import contas
 from app.funil import etapas
 from app.leads import repo
 from app.models import Negocio, NegocioHistorico, NegocioNota, User
@@ -32,7 +33,7 @@ SELECT l.chave, coalesce(l.whatsapp, l.telefone) AS telefone, l.instancia, l.nom
 _FILA_COLS = "f.cnpj, f.cidade, f.nota, f.origem, f.status AS fila_status"
 _SEM_FILA = "NULL::text AS cnpj, NULL::text AS cidade, NULL::int AS nota, NULL::text AS origem, NULL::text AS fila_status"
 _SQL_SO_FILA = """
-SELECT f.chave, f.telefone, f.instancia, f.nome_empresa,
+SELECT f.chave, f.telefone, {inst_fila} AS instancia, f.nome_empresa,
        NULL::text AS status, false AS opt_out, false AS ia_pausada, NULL::text AS origem_agente,
        NULL::timestamptz AS ultimo_contato_em, NULL::timestamptz AS ultima_resposta_em,
        f.cnpj, f.cidade, f.nota, f.origem, f.status AS fila_status
@@ -55,7 +56,13 @@ def ler_agente() -> list[dict[str, Any]] | None:
             fila_join="LEFT JOIN sdr_fila f ON f.chave = l.chave" if tem_fila else "",
         )
         if tem_fila:
-            sql += " UNION ALL " + _SQL_SO_FILA
+            # leva ainda não disparada: o número é o primeiro escolhido (diz de qual conta é o card)
+            inst = (
+                "coalesce(f.instancia, f.instancias[1])"
+                if repo._fila_tem(c, "instancias")
+                else "f.instancia"
+            )
+            sql += " UNION ALL " + _SQL_SO_FILA.format(inst_fila=inst)
         return [dict(r._mapping) for r in c.execute(text(sql))]
 
 
@@ -65,13 +72,15 @@ def _origem(r: dict[str, Any]) -> str:
     return "trafego" if r.get("origem_agente") == "trafego" else "google_maps"
 
 
-def _dono_por_numero(session: Session) -> dict[str, Any]:
-    """Instância -> id do usuário que tem esse número (o primeiro vendedor, senão qualquer um)."""
+def _dono_por_numero(session: Session, m: dict[str, int]) -> dict[str, Any]:
+    """Instância -> id do usuário que tem esse número (o primeiro vendedor, senão qualquer um),
+    só usuário da mesma conta do número."""
     dono: dict[str, Any] = {}
     users = session.exec(select(User).where(User.is_active)).all()
     for u in sorted(users, key=lambda u: u.perfil != "vendedor"):
         for n in u.numeros or []:
-            dono.setdefault(n, u.id)
+            if contas.do_numero(m, n) == u.conta_id:
+                dono.setdefault(n, u.id)
     return dono
 
 
@@ -85,7 +94,8 @@ def aplicar(
     """
     agora = datetime.now(timezone.utc)
     existentes = {n.chave: n for n in session.exec(select(Negocio)).all()}
-    dono = _dono_por_numero(session)
+    m = contas.mapa(session)
+    dono = _dono_por_numero(session, m)
     mudou = 0
     for r in linhas:
         chave = r["chave"]
@@ -98,6 +108,7 @@ def aplicar(
                 continue
             n = Negocio(
                 chave=chave,
+                conta_id=contas.do_numero(m, r["instancia"]),
                 etapa=alvo[0],
                 perdido_motivo=alvo[1],
                 etapa_desde=r["ultimo_contato_em"] or agora,
@@ -122,6 +133,8 @@ def aplicar(
         n.telefone = r["telefone"] or n.telefone
         n.nome = r["nome_empresa"] or n.nome or chave
         n.instancia = r["instancia"] or n.instancia
+        if n.instancia:
+            n.conta_id = contas.do_numero(m, n.instancia)
         n.status_agente = r["status"] or n.status_agente
         n.ia_pausada = bool(r["ia_pausada"]) or r["status"] == "humano"
         n.ultimo_contato_em = r["ultimo_contato_em"] or n.ultimo_contato_em
