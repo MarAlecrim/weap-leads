@@ -281,3 +281,118 @@ def test_resumo_da_fila_por_conta(
         repo._engine_agente.cache_clear()
         with eng.begin() as c:
             c.execute(text("DELETE FROM sdr_fila WHERE chave LIKE '5598%'"))
+
+
+ROTEIRO = {
+    "ramo": "uma loja de pneus",
+    "descricao": "Vende pneus para frotas.",
+    "assunto": "pneus",
+    "oferta": "pneus para frotas",
+    "regras": "Pode falar o preço do alinhamento.",
+}
+
+
+def test_roteiro_da_conta(
+    client: TestClient, cliente: dict[str, Any], superuser_token_headers: dict[str, str]
+) -> None:
+    conta = cliente["conta"]
+    r = client.put(
+        f"{API}/contas/{conta.id}",
+        headers=superuser_token_headers,
+        json={"nome": conta.nome, "numeros": ["Cli-2222"], **ROTEIRO},
+    )
+    assert r.status_code == 200
+    assert r.json()["ramo"] == "uma loja de pneus"
+    assert r.json()["agente"] in ("sem_agente", "gravado", "falta_sql")
+    # o administrador do cliente lê e muda o roteiro da conta dele
+    h = _h(client, cliente)
+    r = client.get(f"{API}/contas/minha/roteiro", headers=h)
+    assert r.status_code == 200, r.text
+    assert (
+        r.json()["empresa"] == "Cliente Teste"
+        and r.json()["oferta"] == "pneus para frotas"
+    )
+    r = client.put(
+        f"{API}/contas/minha/roteiro",
+        headers=h,
+        json={**ROTEIRO, "assunto": "pneus e rodas"},
+    )
+    assert r.status_code == 200 and r.json()["assunto"] == "pneus e rodas"
+    # a WEAP não tem roteiro aqui (fica no n8n)
+    r = client.get(f"{API}/contas/minha/roteiro", headers=superuser_token_headers)
+    assert r.status_code == 404
+
+
+def test_roteiro_vai_para_o_agente(
+    cliente: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Grava sdr_contas e a conta dos números, e a consulta do agente (Monta contexto) acha o roteiro."""
+    url = os.environ.get("AGENTE_DB_URL_TESTE", "")
+    if not url:
+        pytest.skip("sem banco do agente de teste")
+    eng = create_engine(url)
+    with eng.connect() as c:
+        if not c.execute(text("SELECT to_regclass('sdr_contas') IS NOT NULL")).scalar():
+            pytest.skip("banco do agente de teste sem o SQL do roteiro por conta")
+    conta_id = cliente["conta"].id
+    with eng.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO sdr_instancias (instancia, numero, responsavel_nome, responsavel_whatsapp, ativo) VALUES "
+                "('Cli-2222', '41900002222', 'Cliente', '', true), ('Cli-3333', '41900003333', 'Cliente', '', true) "
+                "ON CONFLICT (instancia) DO NOTHING"
+            )
+        )
+        c.execute(
+            text(
+                "UPDATE sdr_instancias SET conta_id = :id WHERE instancia = 'Cli-3333'"
+            ),
+            {"id": conta_id},
+        )
+        c.execute(
+            text(
+                "INSERT INTO sdr_leads (chave, telefone, instancia, nome_empresa) "
+                "VALUES ('5598000000021', '5598000000021', 'Cli-2222', 'Lead do cliente')"
+            )
+        )
+    monkeypatch.setattr(settings, "AGENTE_DB_URL", url)
+    repo._engine_agente.cache_clear()
+    try:
+        assert repo.gravar_conta_no_agente(
+            {"id": conta_id, "nome": "Cliente Teste", **ROTEIRO}, ["Cli-2222"]
+        )
+        caminho = os.path.join(
+            os.path.dirname(__file__),
+            "../../../../../n8n/atualizacao-agente-por-conta/3 - Monta contexto.sql",
+        )
+        sql = open(caminho, encoding="utf-8").read()
+        with eng.connect() as c:
+            lead_id = c.execute(
+                text("SELECT id FROM sdr_leads WHERE chave = '5598000000021'")
+            ).scalar()
+            sql = sql.replace("$1::bigint", str(lead_id)).replace("$2::bigint", "0")
+            ctx = c.execute(text(sql)).mappings().one()
+            contas_dos_numeros = dict(
+                c.execute(
+                    text(
+                        "SELECT instancia, conta_id FROM sdr_instancias "
+                        "WHERE instancia IN ('Cli-2222', 'Cli-3333')"
+                    )
+                ).all()
+            )
+        assert ctx["conta"]["empresa"] == "Cliente Teste"
+        assert ctx["conta"]["regras"] == ROTEIRO["regras"]
+        # Cli-3333 saiu da conta: volta a ser da WEAP
+        assert contas_dos_numeros == {"Cli-2222": conta_id, "Cli-3333": None}
+    finally:
+        repo._engine_agente.cache_clear()
+        with eng.begin() as c:
+            c.execute(text("DELETE FROM sdr_leads WHERE chave LIKE '5598%'"))
+            c.execute(
+                text(
+                    "DELETE FROM sdr_instancias WHERE instancia IN ('Cli-2222', 'Cli-3333')"
+                )
+            )
+            c.execute(
+                text("DELETE FROM sdr_contas WHERE conta_id = :id"), {"id": conta_id}
+            )

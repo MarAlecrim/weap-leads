@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/table"
 import { CONTA_WEAP, useContas } from "@/hooks/useContas"
 import useCustomToast from "@/hooks/useCustomToast"
+import { avisoDoAgente, RoteiroCampos, roteiroVazio } from "./Roteiro"
 
 function Formulario({
   conta,
@@ -40,9 +41,15 @@ function Formulario({
   onFechar: () => void
 }) {
   const [d, setD] = useState<ContaDados>({
+    ...roteiroVazio,
     nome: conta?.nome ?? "",
     ativo: conta?.ativo ?? true,
     numeros: conta?.numeros ?? [],
+    ramo: conta?.ramo ?? "",
+    descricao: conta?.descricao ?? "",
+    assunto: conta?.assunto ?? "",
+    oferta: conta?.oferta ?? "",
+    regras: conta?.regras ?? "",
   })
   const marcados = d.numeros ?? []
   const weap = conta?.id === CONTA_WEAP
@@ -65,8 +72,10 @@ function Formulario({
       conta
         ? ContasService.alterar({ contaId: conta.id, requestBody: d })
         : ContasService.criar({ requestBody: d }),
-    onSuccess: () => {
-      showSuccessToast(conta ? "Conta salva." : "Conta criada.")
+    onSuccess: (res) => {
+      const aviso = avisoDoAgente(res.agente)
+      if (aviso) showErrorToast(aviso)
+      else showSuccessToast(conta ? "Conta salva." : "Conta criada.")
       qc.invalidateQueries({ queryKey: ["contas"] })
       qc.invalidateQueries({ queryKey: ["numeros"] })
       onFechar()
@@ -148,6 +157,16 @@ function Formulario({
               </p>
             )}
           </div>
+        </div>
+      )}
+      {!weap && (
+        <div className="grid gap-2 border-t pt-4">
+          <Label>Roteiro do agente</Label>
+          <RoteiroCampos
+            empresa={d.nome}
+            valor={d}
+            onChange={(r) => setD({ ...d, ...r })}
+          />
         </div>
       )}
       <DialogFooter>
@@ -238,7 +257,7 @@ export function Contas() {
         open={editando !== null}
         onOpenChange={(v) => !v && setEditando(null)}
       >
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>
               {editando?.conta ? "Editar conta" : "Nova conta"}
