@@ -1,6 +1,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const cases = [
+ {k:'amadigi', seg:'Arquitetura e engenharia', h1:'SEU ESCRITÓRIO COM', h2:'ESSA CARA', h3:'NA INTERNET', sub:'Site da <b>Alessandra Amadigi Arquitetura</b>, projetos de alto padrão no Paraná e em Santa Catarina. Feito pela WEAP.', dom:'amadigi.arq.br', dh:290, ph:322},
  {k:'inspirecare', seg:'Saúde e cuidado', h1:'SUA CLÍNICA COM', h2:'ESSA CARA', h3:'NA INTERNET', sub:'Site da <b>Inspire Home Care</b>, enfermagem e cuidado domiciliar, feito pela WEAP.', dom:'inspirehomecare.com.br'},
  {k:'pca', seg:'Consultoria', h1:'SUA CONSULTORIA COM', h2:'ESSA CARA', h3:'NA INTERNET', sub:'Site da <b>PCA Consultoria</b>, com Google e atendimento por IA, feito pela WEAP.', dom:'pcaconsultoria.com.br'},
  {k:'eos', seg:'Advocacia', h1:'SEU ESCRITÓRIO COM', h2:'ESSA CARA', h3:'NA INTERNET', sub:'Site da <b>ÉOS</b>, consultoria para escritórios de advocacia, com atendimento por IA. Feito pela WEAP.', dom:'eos.adv.br'},
@@ -45,8 +46,8 @@ h1 .a{color:#b69cff}
 <div class="top"><div class="eye">Case WEAP · ${c.seg}</div>
 <h1>${c.h1}<br><span class="a">${c.h2}</span> ${c.h3}</h1>
 <div class="sub">${c.sub}</div></div>
-<div class="desk"><div class="bar"><i></i><i></i><i></i><div class="url">${c.dom}</div></div><div class="shot" style="background-image:url(${b64(c.k+'-desktop.png')})"></div></div>
-<div class="phone"><div class="scr" style="background-image:url(${b64(c.k+'.png')})"></div></div>
+<div class="desk"><div class="bar"><i></i><i></i><i></i><div class="url">${c.dom}</div></div><div class="shot" style="${c.dh?`height:${c.dh}px;`:``}background-image:url(${b64(c.k+'-desktop.png')})"></div></div>
+<div class="phone"><div class="scr" style="${c.ph?`height:${c.ph}px;`:``}background-image:url(${b64(c.k+'.png')})"></div></div>
 <div class="tag" style="left:880px;top:925px">SITE</div>
 <div class="foot"><div class="dom"><small>+15 anos · +1.740 sites no ar</small>${c.dom}</div><div class="logo">WEAP</div></div>
 </body></html>`;
