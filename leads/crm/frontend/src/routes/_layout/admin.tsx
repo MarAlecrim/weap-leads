@@ -8,6 +8,7 @@ import { Contas } from "@/components/Admin/Contas"
 import { columns, type UserTableData } from "@/components/Admin/columns"
 import { Nichos } from "@/components/Admin/Nichos"
 import { Numeros } from "@/components/Admin/Numeros"
+import { MeuRoteiro } from "@/components/Admin/Roteiro"
 import { DataTable } from "@/components/Common/DataTable"
 import PendingUsers from "@/components/Pending/PendingUsers"
 import useAuth from "@/hooks/useAuth"
@@ -80,7 +81,7 @@ function Admin() {
         <AddUser />
       </div>
       <UsersTable />
-      {weap && <Contas />}
+      {weap ? <Contas /> : <MeuRoteiro />}
       {weap && <Numeros />}
       {weap && <Nichos />}
     </div>

@@ -130,6 +130,12 @@ class Conta(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     nome: str = Field(max_length=120)
     ativo: bool = True
+    # roteiro do agente de IA nos números da conta (a WEAP usa o roteiro do n8n)
+    ramo: str = Field(default="", max_length=200)
+    descricao: str = Field(default="", max_length=1000)
+    assunto: str = Field(default="", max_length=200)
+    oferta: str = Field(default="", max_length=1000)
+    regras: str = Field(default="", max_length=3000)
     criado_em: datetime = Field(
         default_factory=get_datetime_utc,
         sa_column=Column(DateTime(timezone=True), nullable=False),

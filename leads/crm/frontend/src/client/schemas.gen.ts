@@ -675,6 +675,36 @@ export const ConexoesSchema = {
 
 export const ContaDadosSchema = {
     properties: {
+        ramo: {
+            type: 'string',
+            maxLength: 200,
+            title: 'Ramo',
+            default: ''
+        },
+        descricao: {
+            type: 'string',
+            maxLength: 1000,
+            title: 'Descricao',
+            default: ''
+        },
+        assunto: {
+            type: 'string',
+            maxLength: 200,
+            title: 'Assunto',
+            default: ''
+        },
+        oferta: {
+            type: 'string',
+            maxLength: 1000,
+            title: 'Oferta',
+            default: ''
+        },
+        regras: {
+            type: 'string',
+            maxLength: 3000,
+            title: 'Regras',
+            default: ''
+        },
         nome: {
             type: 'string',
             maxLength: 120,
@@ -702,6 +732,36 @@ export const ContaDadosSchema = {
 
 export const ContaPublicaSchema = {
     properties: {
+        ramo: {
+            type: 'string',
+            maxLength: 200,
+            title: 'Ramo',
+            default: ''
+        },
+        descricao: {
+            type: 'string',
+            maxLength: 1000,
+            title: 'Descricao',
+            default: ''
+        },
+        assunto: {
+            type: 'string',
+            maxLength: 200,
+            title: 'Assunto',
+            default: ''
+        },
+        oferta: {
+            type: 'string',
+            maxLength: 1000,
+            title: 'Oferta',
+            default: ''
+        },
+        regras: {
+            type: 'string',
+            maxLength: 3000,
+            title: 'Regras',
+            default: ''
+        },
         id: {
             type: 'integer',
             title: 'Id'
@@ -724,6 +784,11 @@ export const ContaPublicaSchema = {
         usuarios: {
             type: 'integer',
             title: 'Usuarios'
+        },
+        agente: {
+            type: 'string',
+            title: 'Agente',
+            default: ''
         }
     },
     type: 'object',
@@ -2140,6 +2205,91 @@ export const PrivateUserCreateSchema = {
     type: 'object',
     required: ['email', 'password', 'full_name'],
     title: 'PrivateUserCreate'
+} as const;
+
+export const RoteiroSchema = {
+    properties: {
+        ramo: {
+            type: 'string',
+            maxLength: 200,
+            title: 'Ramo',
+            default: ''
+        },
+        descricao: {
+            type: 'string',
+            maxLength: 1000,
+            title: 'Descricao',
+            default: ''
+        },
+        assunto: {
+            type: 'string',
+            maxLength: 200,
+            title: 'Assunto',
+            default: ''
+        },
+        oferta: {
+            type: 'string',
+            maxLength: 1000,
+            title: 'Oferta',
+            default: ''
+        },
+        regras: {
+            type: 'string',
+            maxLength: 3000,
+            title: 'Regras',
+            default: ''
+        }
+    },
+    type: 'object',
+    title: 'Roteiro',
+    description: 'O que o agente de IA diz sobre a empresa nos números da conta.'
+} as const;
+
+export const RoteiroDaContaSchema = {
+    properties: {
+        ramo: {
+            type: 'string',
+            maxLength: 200,
+            title: 'Ramo',
+            default: ''
+        },
+        descricao: {
+            type: 'string',
+            maxLength: 1000,
+            title: 'Descricao',
+            default: ''
+        },
+        assunto: {
+            type: 'string',
+            maxLength: 200,
+            title: 'Assunto',
+            default: ''
+        },
+        oferta: {
+            type: 'string',
+            maxLength: 1000,
+            title: 'Oferta',
+            default: ''
+        },
+        regras: {
+            type: 'string',
+            maxLength: 3000,
+            title: 'Regras',
+            default: ''
+        },
+        empresa: {
+            type: 'string',
+            title: 'Empresa'
+        },
+        agente: {
+            type: 'string',
+            title: 'Agente',
+            default: ''
+        }
+    },
+    type: 'object',
+    required: ['empresa'],
+    title: 'RoteiroDaConta'
 } as const;
 
 export const ServicoSchema = {

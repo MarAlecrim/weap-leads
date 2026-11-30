@@ -16,6 +16,7 @@ import {
   SidebarHeader,
 } from "@/components/ui/sidebar"
 import useAuth from "@/hooks/useAuth"
+import { CONTA_WEAP } from "@/hooks/useContas"
 import { type Item, Main } from "./Main"
 import { User } from "./User"
 
@@ -30,9 +31,14 @@ const baseItems: Item[] = [
 export function AppSidebar() {
   const { user: currentUser } = useAuth()
 
+  // "Clientes atuais" são os clientes da WEAP: só aparece para a conta dela
+  const daConta =
+    (currentUser?.conta_id ?? CONTA_WEAP) === CONTA_WEAP
+      ? baseItems
+      : baseItems.filter((i) => i.path !== "/clientes")
   const items = currentUser?.is_superuser
-    ? [...baseItems, { icon: Users, title: "Admin", path: "/admin" }]
-    : baseItems
+    ? [...daConta, { icon: Users, title: "Admin", path: "/admin" }]
+    : daConta
 
   return (
     <Sidebar collapsible="icon">

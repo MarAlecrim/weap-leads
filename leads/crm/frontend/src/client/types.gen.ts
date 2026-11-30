@@ -103,6 +103,11 @@ export type Conexoes = {
 };
 
 export type ContaDados = {
+    ramo?: string;
+    descricao?: string;
+    assunto?: string;
+    oferta?: string;
+    regras?: string;
     nome: string;
     ativo?: boolean;
     numeros?: Array<(string)>;
@@ -115,11 +120,17 @@ export type Contagem = {
 };
 
 export type ContaPublica = {
+    ramo?: string;
+    descricao?: string;
+    assunto?: string;
+    oferta?: string;
+    regras?: string;
     id: number;
     nome: string;
     ativo: boolean;
     numeros: Array<(string)>;
     usuarios: number;
+    agente?: string;
 };
 
 export type ConversaItem = {
@@ -440,6 +451,27 @@ export type PrivateUserCreate = {
     is_verified?: boolean;
 };
 
+/**
+ * O que o agente de IA diz sobre a empresa nos números da conta.
+ */
+export type Roteiro = {
+    ramo?: string;
+    descricao?: string;
+    assunto?: string;
+    oferta?: string;
+    regras?: string;
+};
+
+export type RoteiroDaConta = {
+    ramo?: string;
+    descricao?: string;
+    assunto?: string;
+    oferta?: string;
+    regras?: string;
+    empresa: string;
+    agente?: string;
+};
+
 export type Servico = {
     id: string;
     nome: string;
@@ -525,6 +557,14 @@ export type ValidationError = {
 };
 
 export type ContasMinhaResponse = (MinhaConta);
+
+export type ContasMeuRoteiroResponse = (RoteiroDaConta);
+
+export type ContasSalvarMeuRoteiroData = {
+    requestBody: Roteiro;
+};
+
+export type ContasSalvarMeuRoteiroResponse = (RoteiroDaConta);
 
 export type ContasListarResponse = (Array<ContaPublica>);
 

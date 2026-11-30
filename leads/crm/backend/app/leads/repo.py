@@ -900,3 +900,48 @@ def perfis(s: Session) -> list[dict[str, Any]]:
     ).mappings()
     qtd = {r["oferta"]: r["clientes"] for r in rs}
     return [{"id": k, "nome": v, "clientes": qtd.get(k, 0)} for k, v in OFERTAS.items()]
+
+
+class SemRoteiroNoAgente(RuntimeError):
+    """O banco do agente ainda não tem sdr_contas (falta o SQL do roteiro por conta)."""
+
+
+def gravar_conta_no_agente(conta: dict[str, Any], numeros: list[str]) -> bool:
+    """Grava o roteiro da conta em sdr_contas e marca a conta dos números em sdr_instancias.
+    Número que saiu da conta volta a ser da WEAP (conta_id NULL). False se o agente não estiver ligado."""
+    eng = _engine_agente()
+    if not eng:
+        return False
+    try:
+        with eng.begin() as c:
+            c.execute(
+                text(
+                    """INSERT INTO sdr_contas (conta_id, empresa, ramo, descricao, assunto, oferta, regras)
+                       VALUES (:id, :nome, :ramo, :descricao, :assunto, :oferta, :regras)
+                       ON CONFLICT (conta_id) DO UPDATE
+                          SET empresa = EXCLUDED.empresa, ramo = EXCLUDED.ramo,
+                              descricao = EXCLUDED.descricao, assunto = EXCLUDED.assunto,
+                              oferta = EXCLUDED.oferta, regras = EXCLUDED.regras,
+                              atualizado_em = now()"""
+                ),
+                conta,
+            )
+            c.execute(
+                text(
+                    """UPDATE sdr_instancias SET conta_id = NULL
+                        WHERE conta_id = :id AND NOT instancia = ANY(CAST(:n AS text[]))"""
+                ),
+                {"id": conta["id"], "n": numeros},
+            )
+            c.execute(
+                text(
+                    "UPDATE sdr_instancias SET conta_id = :id WHERE instancia = ANY(CAST(:n AS text[]))"
+                ),
+                {"id": conta["id"], "n": numeros},
+            )
+        return True
+    except ProgrammingError as e:
+        msg = str(e).lower()
+        if "sdr_contas" in msg or "conta_id" in msg or "permission denied" in msg:
+            raise SemRoteiroNoAgente() from e
+        raise
