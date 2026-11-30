@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { createFileRoute, redirect } from "@tanstack/react-router"
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router"
 import { Suspense } from "react"
 
 import { type UserPublic, UsersService } from "@/client"
@@ -11,6 +11,7 @@ import { Numeros } from "@/components/Admin/Numeros"
 import { MeuRoteiro } from "@/components/Admin/Roteiro"
 import { DataTable } from "@/components/Common/DataTable"
 import PendingUsers from "@/components/Pending/PendingUsers"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import useAuth from "@/hooks/useAuth"
 import { eAdminWeap, useContas } from "@/hooks/useContas"
 
@@ -21,8 +22,13 @@ function getUsersQueryOptions() {
   }
 }
 
+type Busca = { aba?: string }
+
 export const Route = createFileRoute("/_layout/admin")({
   component: Admin,
+  validateSearch: (s: Record<string, unknown>): Busca => ({
+    aba: typeof s.aba === "string" ? s.aba : undefined,
+  }),
   beforeLoad: async () => {
     const user = await UsersService.readUserMe()
     if (!user.is_superuser) {
@@ -66,24 +72,66 @@ function UsersTable() {
   )
 }
 
-function Admin() {
-  const { user } = useAuth()
-  const weap = eAdminWeap(user)
+function Usuarios() {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Users</h1>
+          <h2 className="text-xl font-bold tracking-tight">Usuários</h2>
           <p className="text-muted-foreground">
-            Manage user accounts and permissions
+            Quem entra no CRM, com qual perfil e em qual conta.
           </p>
         </div>
         <AddUser />
       </div>
       <UsersTable />
-      {weap ? <Contas /> : <MeuRoteiro />}
-      {weap && <Numeros />}
-      {weap && <Nichos />}
+    </div>
+  )
+}
+
+// cada parte do Admin numa aba; a aba fica no endereço (?aba=numeros) para dar para voltar nela
+const ABAS_WEAP = [
+  { valor: "usuarios", titulo: "Usuários", Componente: Usuarios },
+  { valor: "contas", titulo: "Contas", Componente: Contas },
+  { valor: "numeros", titulo: "Números de WhatsApp", Componente: Numeros },
+  { valor: "nichos", titulo: "Nichos da busca", Componente: Nichos },
+]
+const ABAS_CLIENTE = [
+  { valor: "usuarios", titulo: "Usuários", Componente: Usuarios },
+  { valor: "roteiro", titulo: "Roteiro do agente", Componente: MeuRoteiro },
+]
+
+function Admin() {
+  const { user } = useAuth()
+  const { aba } = Route.useSearch()
+  const navigate = useNavigate({ from: Route.fullPath })
+  const abas = eAdminWeap(user) ? ABAS_WEAP : ABAS_CLIENTE
+  const atual = abas.some((a) => a.valor === aba) ? aba : abas[0].valor
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Admin</h1>
+        <p className="text-muted-foreground">
+          Usuários, contas, números e configurações do CRM.
+        </p>
+      </div>
+      <Tabs
+        value={atual}
+        onValueChange={(v) => navigate({ search: { aba: v }, replace: true })}
+      >
+        <TabsList className="h-auto flex-wrap">
+          {abas.map((a) => (
+            <TabsTrigger key={a.valor} value={a.valor}>
+              {a.titulo}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {abas.map((a) => (
+          <TabsContent key={a.valor} value={a.valor} className="pt-4">
+            <a.Componente />
+          </TabsContent>
+        ))}
+      </Tabs>
     </div>
   )
 }
