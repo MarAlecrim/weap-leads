@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlmodel import col, func, select
 
+from app import creditos, termos
 from app.api.deps import (
     CurrentUser,
     SessionDep,
@@ -14,7 +15,7 @@ from app.api.deps import (
     get_current_weap_admin,
 )
 from app.leads import repo
-from app.models import CONTA_WEAP, Conta, ContaNumero, User
+from app.models import CONTA_WEAP, Aceite, Conta, ContaNumero, User
 
 router = APIRouter(prefix="/contas", tags=["contas"])
 
@@ -35,6 +36,8 @@ class ContaPublica(Roteiro):
     ativo: bool
     numeros: list[str]
     usuarios: int
+    leads_mes: int = 0
+    usados_mes: int = 0
     # situação do roteiro no banco do agente: "gravado", "falta_sql", "sem_agente" ou "" (WEAP)
     agente: str = ""
 
@@ -43,6 +46,7 @@ class ContaDados(Roteiro):
     nome: str = Field(min_length=2, max_length=120)
     ativo: bool = True
     numeros: list[str] = []
+    leads_mes: int = Field(default=0, ge=0)
 
 
 class RoteiroDaConta(Roteiro):
@@ -53,6 +57,16 @@ class RoteiroDaConta(Roteiro):
 class MinhaConta(BaseModel):
     id: int
     nome: str
+    # créditos: leads_mes 0 = sem limite
+    leads_mes: int = 0
+    usados_mes: int = 0
+    # o usuário ainda precisa aceitar a versão atual dos termos de uso
+    termos_pendente: bool = False
+
+
+class Termos(BaseModel):
+    versao: str
+    texto: str
 
 
 CAMPOS_ROTEIRO = ("ramo", "descricao", "assunto", "oferta", "regras")
@@ -97,6 +111,8 @@ def _publica(session: SessionDep, c: Conta, agente: str = "") -> ContaPublica:
         numeros=numeros,
         usuarios=usuarios,
         agente=agente,
+        leads_mes=c.leads_mes,
+        usados_mes=creditos.usados(session, c.id or 0),
         **_roteiro(c),
     )
 
@@ -125,6 +141,7 @@ def _salva(session: SessionDep, c: Conta, dados: ContaDados) -> ContaPublica:
                 + ", ".join(o.instancia for o in outras),
             )
     c.nome, c.ativo = dados.nome.strip(), dados.ativo
+    c.leads_mes = 0 if c.id == CONTA_WEAP else dados.leads_mes
     for k in CAMPOS_ROTEIRO:
         setattr(c, k, getattr(dados, k).strip())
     session.add(c)
@@ -149,9 +166,53 @@ def _salva(session: SessionDep, c: Conta, dados: ContaDados) -> ContaPublica:
 
 @router.get("/minha", response_model=MinhaConta)
 def minha(session: SessionDep, u: CurrentUser) -> Any:
-    """Conta de quem está logado."""
+    """Conta de quem está logado, com os créditos do mês e se falta aceitar os termos."""
     c = session.get(Conta, u.conta_id)
-    return MinhaConta(id=u.conta_id, nome=c.nome if c else "")
+    return MinhaConta(
+        id=u.conta_id,
+        nome=c.nome if c else "",
+        leads_mes=c.leads_mes if c else 0,
+        usados_mes=creditos.usados(session, u.conta_id),
+        termos_pendente=_termos_pendente(session, u),
+    )
+
+
+def _termos_pendente(session: SessionDep, u: User) -> bool:
+    if u.conta_id == CONTA_WEAP:
+        return False
+    return not session.exec(
+        select(Aceite.id).where(
+            Aceite.user_id == u.id,
+            Aceite.documento == "termos",
+            Aceite.versao == termos.VERSAO,
+        )
+    ).first()
+
+
+@router.get("/termos", response_model=Termos)
+def ler_termos(_u: CurrentUser) -> Any:
+    """Texto dos termos de uso (versão atual)."""
+    return Termos(versao=termos.VERSAO, texto=termos.TEXTO)
+
+
+@router.post("/termos/aceitar", response_model=MinhaConta)
+def aceitar_termos(session: SessionDep, u: CurrentUser, versao: str) -> Any:
+    """Registra o aceite dos termos pelo usuário logado."""
+    if versao != termos.VERSAO:
+        raise HTTPException(
+            status_code=409, detail="Os termos mudaram. Recarregue a página."
+        )
+    if _termos_pendente(session, u):
+        session.add(
+            Aceite(
+                user_id=u.id,
+                conta_id=u.conta_id,
+                documento="termos",
+                versao=termos.VERSAO,
+            )
+        )
+        session.commit()
+    return minha(session, u)
 
 
 @router.get("/minha/roteiro", response_model=RoteiroDaConta)

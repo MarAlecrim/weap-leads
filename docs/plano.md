@@ -86,4 +86,9 @@ Feito: contas separadas (item 1) no CRM, com a tela Admin → Contas.
 
 **Conectar o WhatsApp pela tela (30/11/2026):** aba "WhatsApp" no Admin (WEAP e clientes). O administrador da conta informa o responsável e o celular de aviso, aceita o aviso de risco de bloqueio e lê o QR code. O CRM cria a instância no zap7 com o webhook do agente (nome `Clientto-<conta>-<código>`, ou `Weap-<código>` na WEAP, porque o número só é conhecido depois da leitura), guarda em `crm_whatsapp_pendente` até conectar e então cadastra em `sdr_instancias` (com o número lido) e na conta. Também reconecta e desconecta. O número novo não ganha workflow de disparo nem entra no monitor de conexão sozinho. O piloto da Imóveis House foi cancelado; o disparo por conta fica para depois do sistema completo.
 
+**Créditos, termos e descadastro (30/11/2026):**
+- Créditos (item 4): `crm_conta.leads_mes` (0 = sem limite, a WEAP). Planilha e "Mandar para o disparo" gastam 1 por lead e são recusados se passar do saldo do mês (horário de Brasília); cada uso fica em `crm_consumo` com quem, quando, quantos e os filtros. Para contas de clientes o telefone aparece mascarado na busca e na ficha, e a planilha nunca leva quem já está no disparo.
+- Termos de uso: todo usuário de conta de cliente aceita a versão atual antes de usar o sistema (`crm_aceite`); mudar o texto muda a versão e pede o aceite de novo. O texto é um rascunho e precisa de revisão jurídica antes do primeiro cliente. O aceite do aviso do WhatsApp também fica em `crm_aceite`.
+- Descadastro (item 5): `sdr_descadastro` no weap_sdr, alimentado pelo `opt_out` do agente e pela aba Admin → Descadastro; a fila recusa esses telefones. Instalação: `n8n/atualizacao-descadastro/LEIA-ME.md`.
+
 Fica para depois: cobrança pelo Asaas, cadastro aberto ao público, workflow único de disparo, termos de uso revisados por advogado.

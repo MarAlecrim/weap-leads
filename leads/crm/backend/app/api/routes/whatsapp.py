@@ -16,7 +16,14 @@ from app.api.deps import SessionDep, get_current_active_superuser
 from app.api.routes.contas import _grava_no_agente
 from app.api.routes.leads import _fone, _salva
 from app.leads import evolution, repo
-from app.models import CONTA_WEAP, Conta, ContaNumero, User, WhatsappPendente
+from app.models import (
+    CONTA_WEAP,
+    Aceite,
+    Conta,
+    ContaNumero,
+    User,
+    WhatsappPendente,
+)
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/whatsapp", tags=["whatsapp"])
@@ -172,10 +179,16 @@ def conectar_numero(session: SessionDep, u: Admin, dados: NovoNumero) -> Any:
             aviso=aviso,
         )
     )
-    session.commit()
-    log.info(
-        "Conectar WhatsApp: %s criada por %s (aceite do aviso)", instancia, u.email
+    session.add(
+        Aceite(
+            user_id=u.id,
+            conta_id=u.conta_id,
+            documento="aviso-whatsapp",
+            versao="2026-11-30",
+            detalhe=instancia,
+        )
     )
+    session.commit()
     return Conexao(instancia=instancia, estado="aguardando", qr=qr)
 
 

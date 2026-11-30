@@ -6,6 +6,7 @@ import { type UserPublic, UsersService } from "@/client"
 import AddUser from "@/components/Admin/AddUser"
 import { Contas } from "@/components/Admin/Contas"
 import { columns, type UserTableData } from "@/components/Admin/columns"
+import { Descadastro } from "@/components/Admin/Descadastro"
 import { Nichos } from "@/components/Admin/Nichos"
 import { Numeros } from "@/components/Admin/Numeros"
 import { MeuRoteiro } from "@/components/Admin/Roteiro"
@@ -97,6 +98,7 @@ const ABAS_WEAP = [
   { valor: "whatsapp", titulo: "Conectar WhatsApp", Componente: Whatsapp },
   { valor: "numeros", titulo: "Números de WhatsApp", Componente: Numeros },
   { valor: "nichos", titulo: "Nichos da busca", Componente: Nichos },
+  { valor: "descadastro", titulo: "Descadastro", Componente: Descadastro },
 ]
 const ABAS_CLIENTE = [
   { valor: "usuarios", titulo: "Usuários", Componente: Usuarios },

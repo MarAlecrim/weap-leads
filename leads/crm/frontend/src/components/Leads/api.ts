@@ -108,7 +108,14 @@ export async function baixarPlanilha(
     },
     body: JSON.stringify({ filtros, cnpjs, pular_disparo: pularDisparo }),
   })
-  if (!r.ok) throw new Error(`Erro ${r.status} ao gerar a planilha`)
+  if (!r.ok) {
+    const d = await r.json().catch(() => null)
+    throw new Error(
+      typeof d?.detail === "string"
+        ? d.detail
+        : `Erro ${r.status} ao gerar a planilha`,
+    )
+  }
   const nome =
     r.headers.get("Content-Disposition")?.match(/filename="(.+)"/)?.[1] ??
     "leads.csv"

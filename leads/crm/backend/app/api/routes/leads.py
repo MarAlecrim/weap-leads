@@ -8,7 +8,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlmodel import select
 
-from app import contas
+from app import contas, creditos
 from app.api.deps import CurrentUser, SessionDep, e_admin_weap, get_current_weap_admin
 from app.leads import evolution, repo, texto
 from app.models import CONTA_WEAP, Conta
@@ -233,6 +233,14 @@ def _linhas_do_pedido(
     return repo.para_planilha(session, f, pedido.cnpjs or None)
 
 
+def _registro(pedido: PlanilhaPedido) -> dict[str, Any]:
+    """O que fica guardado no consumo de créditos: os filtros e quantos marcados."""
+    return {
+        "filtros": {k: v for k, v in pedido.filtros.items() if v not in (None, "")},
+        "marcados": len(pedido.cnpjs),
+    }
+
+
 def _filtros(
     oferta: str = "geral",
     nicho: str = "",
@@ -297,7 +305,7 @@ def opcoes(session: SessionDep, _u: CurrentUser) -> Any:
 @router.get("/", response_model=LeadsPagina)
 def buscar(
     session: SessionDep,
-    _u: CurrentUser,
+    u: CurrentUser,
     oferta: str = "geral",
     nicho: str = "",
     secundario: bool = False,
@@ -345,7 +353,7 @@ def buscar(
     )
     linhas, total = repo.buscar(session, f, pagina)
     return LeadsPagina(
-        data=[Lead(**r) for r in linhas],
+        data=[Lead(**creditos.esconde_telefones(u.conta_id, r)) for r in linhas],
         count=total,
         pagina=pagina,
         por_pagina=repo.POR_PAGINA,
@@ -463,15 +471,89 @@ def apagar_nicho(session: SessionDep, nicho: str) -> None:
         raise HTTPException(status_code=404, detail="Nicho não encontrado")
 
 
+class Descadastrado(BaseModel):
+    chave: str
+    telefone: str
+    motivo: str
+    origem: str
+    criado_por: str
+    criado_em: datetime
+
+
+class NovoDescadastro(BaseModel):
+    telefone: str
+    motivo: str = ""
+
+
+def _sem_descadastro() -> HTTPException:
+    return HTTPException(
+        status_code=409,
+        detail="O banco do disparo ainda não tem a lista de descadastro (falta o SQL do descadastro).",
+    )
+
+
+@router.get(
+    "/descadastro",
+    response_model=list[Descadastrado],
+    dependencies=[Depends(get_current_weap_admin)],
+)
+def lista_de_descadastro(busca: str = "") -> Any:
+    """Telefones que pediram para não receber mensagem (só administrador da WEAP)."""
+    try:
+        return [Descadastrado(**r) for r in repo.descadastrados(busca)]
+    except repo.SemBancoDoAgente:
+        return []
+    except repo.SemDescadastro:
+        raise _sem_descadastro()
+
+
+@router.post(
+    "/descadastro",
+    status_code=201,
+    dependencies=[Depends(get_current_weap_admin)],
+)
+def descadastrar(u: CurrentUser, dados: NovoDescadastro) -> None:
+    """Põe um telefone na lista (pedido por e-mail, telefone etc.)."""
+    fone = _fone(dados.telefone, "Telefone")
+    if not fone:
+        raise HTTPException(status_code=422, detail="Informe o telefone.")
+    try:
+        if not repo.descadastrar(fone, dados.motivo.strip()[:200], u.email):
+            raise HTTPException(
+                status_code=409, detail="Esse telefone já está na lista."
+            )
+    except repo.SemBancoDoAgente:
+        raise HTTPException(
+            status_code=503, detail="O CRM ainda não está ligado ao banco do disparo."
+        )
+    except repo.SemDescadastro:
+        raise _sem_descadastro()
+
+
+@router.delete(
+    "/descadastro/{chave}",
+    status_code=204,
+    dependencies=[Depends(get_current_weap_admin)],
+)
+def tirar_do_descadastro(chave: str) -> None:
+    """Tira da lista um telefone incluído por engano (quem pediu na conversa não sai)."""
+    try:
+        if not repo.tirar_do_descadastro(chave):
+            raise HTTPException(
+                status_code=422,
+                detail="Só dá para tirar da lista um telefone incluído à mão.",
+            )
+    except repo.SemDescadastro:
+        raise _sem_descadastro()
+
+
 @router.get("/{cnpj}", response_model=LeadFicha)
-def ficha(
-    session: SessionDep, _u: CurrentUser, cnpj: str, oferta: str = "geral"
-) -> Any:
+def ficha(session: SessionDep, u: CurrentUser, cnpj: str, oferta: str = "geral") -> Any:
     """Ficha da empresa com sócios e decisor."""
     r = repo.ficha(session, "".join(ch for ch in cnpj if ch.isalnum()), oferta)
     if not r:
         raise HTTPException(status_code=404, detail="Empresa não encontrada")
-    return LeadFicha(**r)
+    return LeadFicha(**creditos.esconde_telefones(u.conta_id, r))
 
 
 def _instancias_da_conta(
@@ -502,8 +584,15 @@ def mandar_para_disparo(
     Só com números da conta; o cliente sem escolha manda para todos os números ligados dele."""
     instancias = _instancias_da_conta(session, u.conta_id, pedido.instancias)
     linhas = _linhas_do_pedido(session, pedido)
+    creditos.confere(
+        session,
+        u.conta_id,
+        sum(1 for r in linhas if r["whatsapp"] and not r["no_disparo"]),
+    )
     try:
-        return FilaResultado(**repo.mandar_para_fila(linhas, u.email, instancias))
+        res = repo.mandar_para_fila(linhas, u.email, instancias)
+        creditos.gasta(session, u, "disparo", res["adicionados"], _registro(pedido))
+        return FilaResultado(**res)
     except repo.SemBancoDoAgente:
         raise HTTPException(
             status_code=503, detail="O CRM ainda não está ligado ao banco do disparo."
@@ -519,13 +608,17 @@ def mandar_para_disparo(
 
 @router.post("/planilha")
 def planilha(
-    session: SessionDep, _u: CurrentUser, pedido: PlanilhaPedido
+    session: SessionDep, u: CurrentUser, pedido: PlanilhaPedido
 ) -> StreamingResponse:
-    """CSV no mesmo formato da planilha do disparo (só quem tem celular)."""
+    """CSV no mesmo formato da planilha do disparo (só quem tem celular).
+    Cada lead da planilha gasta 1 crédito da conta."""
     linhas = _linhas_do_pedido(session, pedido)
-    if pedido.pular_disparo:
+    if pedido.pular_disparo or u.conta_id != CONTA_WEAP:
+        # cliente nunca leva quem já está no disparo ou pediu para não receber mensagem
         linhas = [r for r in linhas if not r["no_disparo"]]
     linhas = [r for r in linhas if r["whatsapp"]]
+    creditos.confere(session, u.conta_id, len(linhas))
+    creditos.gasta(session, u, "planilha", len(linhas), _registro(pedido))
 
     buf = io.StringIO()
     buf.write("﻿")  # acentos certos no Excel e no Google Planilhas

@@ -118,6 +118,7 @@ export type ContaDados = {
     nome: string;
     ativo?: boolean;
     numeros?: Array<(string)>;
+    leads_mes?: number;
 };
 
 export type Contagem = {
@@ -137,6 +138,8 @@ export type ContaPublica = {
     ativo: boolean;
     numeros: Array<(string)>;
     usuarios: number;
+    leads_mes?: number;
+    usados_mes?: number;
     agente?: string;
 };
 
@@ -159,6 +162,15 @@ export type Conversas = {
     disponivel: boolean;
     esperando: number;
     itens: Array<ConversaItem>;
+};
+
+export type Descadastrado = {
+    chave: string;
+    telefone: string;
+    motivo: string;
+    origem: string;
+    criado_por: string;
+    criado_em: string;
 };
 
 export type Desempenho = {
@@ -322,6 +334,9 @@ export type MeuNumero = {
 export type MinhaConta = {
     id: number;
     nome: string;
+    leads_mes?: number;
+    usados_mes?: number;
+    termos_pendente?: boolean;
 };
 
 export type NegocioAtualiza = {
@@ -363,6 +378,11 @@ export type NovaMensagem = {
 
 export type NovaNota = {
     texto: string;
+};
+
+export type NovoDescadastro = {
+    telefone: string;
+    motivo?: string;
 };
 
 export type NovoNumero = {
@@ -509,6 +529,11 @@ export type Socio = {
     administra: boolean;
 };
 
+export type Termos = {
+    versao: string;
+    texto: string;
+};
+
 export type Token = {
     access_token: string;
     token_type?: string;
@@ -580,6 +605,14 @@ export type ValidationError = {
 };
 
 export type ContasMinhaResponse = (MinhaConta);
+
+export type ContasLerTermosResponse = (Termos);
+
+export type ContasAceitarTermosData = {
+    versao: string;
+};
+
+export type ContasAceitarTermosResponse = (MinhaConta);
 
 export type ContasMeuRoteiroResponse = (RoteiroDaConta);
 
@@ -743,6 +776,24 @@ export type LeadsApagarNichoData = {
 };
 
 export type LeadsApagarNichoResponse = (void);
+
+export type LeadsListaDeDescadastroData = {
+    busca?: string;
+};
+
+export type LeadsListaDeDescadastroResponse = (Array<Descadastrado>);
+
+export type LeadsDescadastrarData = {
+    requestBody: NovoDescadastro;
+};
+
+export type LeadsDescadastrarResponse = (unknown);
+
+export type LeadsTirarDoDescadastroData = {
+    chave: string;
+};
+
+export type LeadsTirarDoDescadastroResponse = (void);
 
 export type LeadsFichaData = {
     cnpj: string;
