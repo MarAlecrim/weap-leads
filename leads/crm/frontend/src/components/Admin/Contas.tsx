@@ -44,6 +44,7 @@ function Formulario({
     ...roteiroVazio,
     nome: conta?.nome ?? "",
     ativo: conta?.ativo ?? true,
+    leads_mes: conta?.leads_mes ?? 0,
     numeros: conta?.numeros ?? [],
     ramo: conta?.ramo ?? "",
     descricao: conta?.descricao ?? "",
@@ -114,6 +115,28 @@ function Formulario({
           <Label htmlFor="c-ativo" className="font-normal">
             Ligada (os usuários da conta conseguem entrar)
           </Label>
+        </div>
+      )}
+      {!weap && (
+        <div className="grid gap-1.5">
+          <Label htmlFor="c-leads">Leads por mês (créditos)</Label>
+          <Input
+            id="c-leads"
+            type="number"
+            min={0}
+            step={100}
+            value={d.leads_mes ?? 0}
+            onChange={(e) =>
+              setD({
+                ...d,
+                leads_mes: Math.max(0, Number(e.target.value) || 0),
+              })
+            }
+          />
+          <p className="text-xs text-muted-foreground">
+            Exportar a planilha e mandar ao disparo gastam 1 por lead. 0 = sem
+            limite.
+          </p>
         </div>
       )}
       {weap ? (
@@ -212,6 +235,7 @@ export function Contas() {
                 <TableHead>Conta</TableHead>
                 <TableHead>Números</TableHead>
                 <TableHead>Usuários</TableHead>
+                <TableHead>Créditos no mês</TableHead>
                 <TableHead>Situação</TableHead>
                 <TableHead className="w-12" />
               </TableRow>
@@ -232,6 +256,13 @@ export function Contas() {
                     )}
                   </TableCell>
                   <TableCell>{c.usuarios}</TableCell>
+                  <TableCell>
+                    {c.leads_mes ? (
+                      `${(c.usados_mes ?? 0).toLocaleString("pt-BR")} de ${c.leads_mes.toLocaleString("pt-BR")}`
+                    ) : (
+                      <span className="text-muted-foreground">sem limite</span>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <Badge variant={c.ativo ? "default" : "secondary"}>
                       {c.ativo ? "Ligada" : "Desligada"}

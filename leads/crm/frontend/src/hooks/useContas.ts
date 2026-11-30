@@ -18,3 +18,12 @@ export function useContas(ativo: boolean) {
     staleTime: 60_000,
   })
 }
+
+/** Conta de quem está logado: créditos do mês e se falta aceitar os termos. */
+export function useMinhaConta() {
+  return useQuery({
+    queryKey: ["minha-conta"],
+    queryFn: () => ContasService.minha(),
+    staleTime: 30_000,
+  })
+}

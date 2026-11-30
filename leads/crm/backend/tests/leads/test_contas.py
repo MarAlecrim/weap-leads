@@ -109,7 +109,7 @@ def test_admin_do_cliente_nao_mexe_no_que_e_de_todos(
         == 403
     )
     r = client.get(f"{API}/contas/minha", headers=h)
-    assert r.json() == {"id": cliente["conta"].id, "nome": "Cliente Teste"}
+    assert (r.json()["id"], r.json()["nome"]) == (cliente["conta"].id, "Cliente Teste")
 
 
 def test_usuarios_ficam_na_conta(

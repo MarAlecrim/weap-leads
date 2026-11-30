@@ -3,12 +3,12 @@
 import type { CancelablePromise } from './core/CancelablePromise';
 import { OpenAPI } from './core/OpenAPI';
 import { request as __request } from './core/request';
-import type { ContasMinhaResponse, ContasMeuRoteiroResponse, ContasSalvarMeuRoteiroData, ContasSalvarMeuRoteiroResponse, ContasListarResponse, ContasCriarData, ContasCriarResponse, ContasAlterarData, ContasAlterarResponse, ConversasConversasData, ConversasConversasResponse, FunilOpcoesResponse, FunilDesempenhoData, FunilDesempenhoResponse, FunilFunilData, FunilFunilResponse, FunilFichaData, FunilFichaResponse, FunilAtualizarData, FunilAtualizarResponse, FunilNovaNotaData, FunilNovaNotaResponse, FunilResponderData, FunilResponderResponse, FunilLigarIaData, FunilLigarIaResponse, LeadsOpcoesResponse, LeadsBuscarData, LeadsBuscarResponse, LeadsClientesResponse, LeadsFilaResponse, LeadsNumerosData, LeadsNumerosResponse, LeadsCriarNumeroData, LeadsCriarNumeroResponse, LeadsConexaoDosNumerosResponse, LeadsAlterarNumeroData, LeadsAlterarNumeroResponse, LeadsNichosResponse, LeadsCriarNichoData, LeadsCriarNichoResponse, LeadsAlterarNichoData, LeadsAlterarNichoResponse, LeadsApagarNichoData, LeadsApagarNichoResponse, LeadsFichaData, LeadsFichaResponse, LeadsMandarParaDisparoData, LeadsMandarParaDisparoResponse, LeadsPlanilhaData, LeadsPlanilhaResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, PainelPainelResponse, PrivateCreateUserData, PrivateCreateUserResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse } from './types.gen';
+import type { ContasMinhaResponse, ContasLerTermosResponse, ContasAceitarTermosData, ContasAceitarTermosResponse, ContasMeuRoteiroResponse, ContasSalvarMeuRoteiroData, ContasSalvarMeuRoteiroResponse, ContasListarResponse, ContasCriarData, ContasCriarResponse, ContasAlterarData, ContasAlterarResponse, ConversasConversasData, ConversasConversasResponse, FunilOpcoesResponse, FunilDesempenhoData, FunilDesempenhoResponse, FunilFunilData, FunilFunilResponse, FunilFichaData, FunilFichaResponse, FunilAtualizarData, FunilAtualizarResponse, FunilNovaNotaData, FunilNovaNotaResponse, FunilResponderData, FunilResponderResponse, FunilLigarIaData, FunilLigarIaResponse, LeadsOpcoesResponse, LeadsBuscarData, LeadsBuscarResponse, LeadsClientesResponse, LeadsFilaResponse, LeadsNumerosData, LeadsNumerosResponse, LeadsCriarNumeroData, LeadsCriarNumeroResponse, LeadsConexaoDosNumerosResponse, LeadsAlterarNumeroData, LeadsAlterarNumeroResponse, LeadsNichosResponse, LeadsCriarNichoData, LeadsCriarNichoResponse, LeadsAlterarNichoData, LeadsAlterarNichoResponse, LeadsApagarNichoData, LeadsApagarNichoResponse, LeadsListaDeDescadastroData, LeadsListaDeDescadastroResponse, LeadsDescadastrarData, LeadsDescadastrarResponse, LeadsTirarDoDescadastroData, LeadsTirarDoDescadastroResponse, LeadsFichaData, LeadsFichaResponse, LeadsMandarParaDisparoData, LeadsMandarParaDisparoResponse, LeadsPlanilhaData, LeadsPlanilhaResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, PainelPainelResponse, PrivateCreateUserData, PrivateCreateUserResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse, WhatsappMeusNumerosResponse, WhatsappConectarNumeroData, WhatsappConectarNumeroResponse, WhatsappSituacaoDoNumeroData, WhatsappSituacaoDoNumeroResponse, WhatsappDesconectarNumeroData, WhatsappDesconectarNumeroResponse, WhatsappCancelarConexaoData, WhatsappCancelarConexaoResponse } from './types.gen';
 
 export class ContasService {
     /**
      * Minha
-     * Conta de quem está logado.
+     * Conta de quem está logado, com os créditos do mês e se falta aceitar os termos.
      * @returns MinhaConta Successful Response
      * @throws ApiError
      */
@@ -16,6 +16,40 @@ export class ContasService {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v1/contas/minha'
+        });
+    }
+    
+    /**
+     * Ler Termos
+     * Texto dos termos de uso (versão atual).
+     * @returns Termos Successful Response
+     * @throws ApiError
+     */
+    public static lerTermos(): CancelablePromise<ContasLerTermosResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/contas/termos'
+        });
+    }
+    
+    /**
+     * Aceitar Termos
+     * Registra o aceite dos termos pelo usuário logado.
+     * @param data The data for the request.
+     * @param data.versao
+     * @returns MinhaConta Successful Response
+     * @throws ApiError
+     */
+    public static aceitarTermos(data: ContasAceitarTermosData): CancelablePromise<ContasAceitarTermosResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/contas/termos/aceitar',
+            query: {
+                versao: data.versao
+            },
+            errors: {
+                422: 'Validation Error'
+            }
         });
     }
     
@@ -583,6 +617,68 @@ export class LeadsService {
     }
     
     /**
+     * Lista De Descadastro
+     * Telefones que pediram para não receber mensagem (só administrador da WEAP).
+     * @param data The data for the request.
+     * @param data.busca
+     * @returns Descadastrado Successful Response
+     * @throws ApiError
+     */
+    public static listaDeDescadastro(data: LeadsListaDeDescadastroData = {}): CancelablePromise<LeadsListaDeDescadastroResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/leads/descadastro',
+            query: {
+                busca: data.busca
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Descadastrar
+     * Põe um telefone na lista (pedido por e-mail, telefone etc.).
+     * @param data The data for the request.
+     * @param data.requestBody
+     * @returns unknown Successful Response
+     * @throws ApiError
+     */
+    public static descadastrar(data: LeadsDescadastrarData): CancelablePromise<LeadsDescadastrarResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/leads/descadastro',
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Tirar Do Descadastro
+     * Tira da lista um telefone incluído por engano (quem pediu na conversa não sai).
+     * @param data The data for the request.
+     * @param data.chave
+     * @returns void Successful Response
+     * @throws ApiError
+     */
+    public static tirarDoDescadastro(data: LeadsTirarDoDescadastroData): CancelablePromise<LeadsTirarDoDescadastroResponse> {
+        return __request(OpenAPI, {
+            method: 'DELETE',
+            url: '/api/v1/leads/descadastro/{chave}',
+            path: {
+                chave: data.chave
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
      * Ficha
      * Ficha da empresa com sócios e decisor.
      * @param data The data for the request.
@@ -631,6 +727,7 @@ export class LeadsService {
     /**
      * Planilha
      * CSV no mesmo formato da planilha do disparo (só quem tem celular).
+     * Cada lead da planilha gasta 1 crédito da conta.
      * @param data The data for the request.
      * @param data.requestBody
      * @returns unknown Successful Response
@@ -1010,6 +1107,105 @@ export class UtilsService {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v1/utils/health-check/'
+        });
+    }
+}
+
+export class WhatsappService {
+    /**
+     * Meus Numeros
+     * Números de WhatsApp da conta, com a situação de cada um na Evolution.
+     * @returns MeuNumero Successful Response
+     * @throws ApiError
+     */
+    public static meusNumeros(): CancelablePromise<WhatsappMeusNumerosResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/whatsapp/'
+        });
+    }
+    
+    /**
+     * Conectar Numero
+     * Cria a instância na Evolution (já com o webhook do agente) e devolve o QR code.
+     * @param data The data for the request.
+     * @param data.requestBody
+     * @returns Conexao Successful Response
+     * @throws ApiError
+     */
+    public static conectarNumero(data: WhatsappConectarNumeroData): CancelablePromise<WhatsappConectarNumeroResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/whatsapp/',
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Situacao Do Numero
+     * Situação do número; se ainda não conectou, um QR code novo. A tela chama a cada poucos
+     * segundos: quando o celular lê o QR code, o número entra na conta.
+     * @param data The data for the request.
+     * @param data.instancia
+     * @returns Conexao Successful Response
+     * @throws ApiError
+     */
+    public static situacaoDoNumero(data: WhatsappSituacaoDoNumeroData): CancelablePromise<WhatsappSituacaoDoNumeroResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/whatsapp/{instancia}/qr',
+            path: {
+                instancia: data.instancia
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Desconectar Numero
+     * Desliga o WhatsApp do número na Evolution (o cadastro fica; dá para reconectar).
+     * @param data The data for the request.
+     * @param data.instancia
+     * @returns Conexao Successful Response
+     * @throws ApiError
+     */
+    public static desconectarNumero(data: WhatsappDesconectarNumeroData): CancelablePromise<WhatsappDesconectarNumeroResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/whatsapp/{instancia}/desconectar',
+            path: {
+                instancia: data.instancia
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Cancelar Conexao
+     * Desiste de um número que ainda não leu o QR code (apaga a instância na Evolution).
+     * @param data The data for the request.
+     * @param data.instancia
+     * @returns void Successful Response
+     * @throws ApiError
+     */
+    public static cancelarConexao(data: WhatsappCancelarConexaoData): CancelablePromise<WhatsappCancelarConexaoResponse> {
+        return __request(OpenAPI, {
+            method: 'DELETE',
+            url: '/api/v1/whatsapp/{instancia}',
+            path: {
+                instancia: data.instancia
+            },
+            errors: {
+                422: 'Validation Error'
+            }
         });
     }
 }

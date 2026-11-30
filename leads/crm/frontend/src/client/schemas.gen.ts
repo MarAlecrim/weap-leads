@@ -647,6 +647,38 @@ export const ColunaSchema = {
     title: 'Coluna'
 } as const;
 
+export const ConexaoSchema = {
+    properties: {
+        instancia: {
+            type: 'string',
+            title: 'Instancia'
+        },
+        estado: {
+            type: 'string',
+            title: 'Estado'
+        },
+        qr: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Qr'
+        },
+        numero: {
+            type: 'string',
+            title: 'Numero',
+            default: ''
+        }
+    },
+    type: 'object',
+    required: ['instancia', 'estado'],
+    title: 'Conexao'
+} as const;
+
 export const ConexoesSchema = {
     properties: {
         configurado: {
@@ -723,6 +755,12 @@ export const ContaDadosSchema = {
             type: 'array',
             title: 'Numeros',
             default: []
+        },
+        leads_mes: {
+            type: 'integer',
+            minimum: 0,
+            title: 'Leads Mes',
+            default: 0
         }
     },
     type: 'object',
@@ -784,6 +822,16 @@ export const ContaPublicaSchema = {
         usuarios: {
             type: 'integer',
             title: 'Usuarios'
+        },
+        leads_mes: {
+            type: 'integer',
+            title: 'Leads Mes',
+            default: 0
+        },
+        usados_mes: {
+            type: 'integer',
+            title: 'Usados Mes',
+            default: 0
         },
         agente: {
             type: 'string',
@@ -922,6 +970,39 @@ export const ConversasSchema = {
     type: 'object',
     required: ['disponivel', 'esperando', 'itens'],
     title: 'Conversas'
+} as const;
+
+export const DescadastradoSchema = {
+    properties: {
+        chave: {
+            type: 'string',
+            title: 'Chave'
+        },
+        telefone: {
+            type: 'string',
+            title: 'Telefone'
+        },
+        motivo: {
+            type: 'string',
+            title: 'Motivo'
+        },
+        origem: {
+            type: 'string',
+            title: 'Origem'
+        },
+        criado_por: {
+            type: 'string',
+            title: 'Criado Por'
+        },
+        criado_em: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Criado Em'
+        }
+    },
+    type: 'object',
+    required: ['chave', 'telefone', 'motivo', 'origem', 'criado_por', 'criado_em'],
+    title: 'Descadastrado'
 } as const;
 
 export const DesempenhoSchema = {
@@ -1565,6 +1646,39 @@ export const MessageSchema = {
     title: 'Message'
 } as const;
 
+export const MeuNumeroSchema = {
+    properties: {
+        instancia: {
+            type: 'string',
+            title: 'Instancia'
+        },
+        numero: {
+            type: 'string',
+            title: 'Numero'
+        },
+        responsavel: {
+            type: 'string',
+            title: 'Responsavel'
+        },
+        aviso: {
+            type: 'string',
+            title: 'Aviso'
+        },
+        estado: {
+            type: 'string',
+            title: 'Estado'
+        },
+        pendente: {
+            type: 'boolean',
+            title: 'Pendente',
+            default: false
+        }
+    },
+    type: 'object',
+    required: ['instancia', 'numero', 'responsavel', 'aviso', 'estado'],
+    title: 'MeuNumero'
+} as const;
+
 export const MinhaContaSchema = {
     properties: {
         id: {
@@ -1574,6 +1688,21 @@ export const MinhaContaSchema = {
         nome: {
             type: 'string',
             title: 'Nome'
+        },
+        leads_mes: {
+            type: 'integer',
+            title: 'Leads Mes',
+            default: 0
+        },
+        usados_mes: {
+            type: 'integer',
+            title: 'Usados Mes',
+            default: 0
+        },
+        termos_pendente: {
+            type: 'boolean',
+            title: 'Termos Pendente',
+            default: false
         }
     },
     type: 'object',
@@ -1778,6 +1907,48 @@ export const NovaNotaSchema = {
     type: 'object',
     required: ['texto'],
     title: 'NovaNota'
+} as const;
+
+export const NovoDescadastroSchema = {
+    properties: {
+        telefone: {
+            type: 'string',
+            title: 'Telefone'
+        },
+        motivo: {
+            type: 'string',
+            title: 'Motivo',
+            default: ''
+        }
+    },
+    type: 'object',
+    required: ['telefone'],
+    title: 'NovoDescadastro'
+} as const;
+
+export const NovoNumeroSchema = {
+    properties: {
+        responsavel: {
+            type: 'string',
+            maxLength: 120,
+            minLength: 2,
+            title: 'Responsavel'
+        },
+        aviso: {
+            type: 'string',
+            maxLength: 20,
+            minLength: 8,
+            title: 'Aviso'
+        },
+        aceite: {
+            type: 'boolean',
+            title: 'Aceite',
+            default: false
+        }
+    },
+    type: 'object',
+    required: ['responsavel', 'aviso'],
+    title: 'NovoNumero'
 } as const;
 
 export const NumeroSchema = {
@@ -2350,6 +2521,22 @@ export const SocioSchema = {
     type: 'object',
     required: ['nome', 'pessoa_fisica', 'qualificacao', 'desde', 'administra'],
     title: 'Socio'
+} as const;
+
+export const TermosSchema = {
+    properties: {
+        versao: {
+            type: 'string',
+            title: 'Versao'
+        },
+        texto: {
+            type: 'string',
+            title: 'Texto'
+        }
+    },
+    type: 'object',
+    required: ['versao', 'texto'],
+    title: 'Termos'
 } as const;
 
 export const TokenSchema = {

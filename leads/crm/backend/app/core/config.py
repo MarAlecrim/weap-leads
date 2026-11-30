@@ -55,6 +55,8 @@ class Settings(BaseSettings):
     AGENTE_DB_URL: str | None = None
     # Evolution API: "url|chave;url2|chave2" (só no .env do servidor). Vazio = não mostra a conexão.
     EVOLUTION_APIS: str = ""
+    # Para onde a Evolution manda as mensagens dos números conectados pela tela (agente 03 no n8n).
+    EVOLUTION_WEBHOOK: str = "https://webhooks7.mercadonet.com.br/webhook/weap-agente"
     # CRM interno: ninguém se cadastra sozinho; o admin cria os usuários.
     ALLOW_SIGNUP: bool = False
     SENTRY_DSN: HttpUrl | None = None

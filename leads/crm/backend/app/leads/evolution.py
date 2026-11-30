@@ -91,3 +91,126 @@ def conexoes() -> dict[str, Any]:
     res: dict[str, Any] = {"configurado": True, "estados": estados, "falhas": falhas}
     _cache.update(em=agora, estados=res)
     return res
+
+
+# ---------- Conectar número pela tela (QR code) ----------
+
+
+class SemEvolution(RuntimeError):
+    """EVOLUTION_APIS vazio: o CRM não sabe onde criar a instância."""
+
+
+def _servidor(instancia: str | None = None) -> tuple[str, str]:
+    """Onde está a instância; para uma nova, o primeiro servidor (zap7)."""
+    if instancia and (s := servidor_de(instancia)):
+        return s
+    srv = servidores()
+    if not srv:
+        raise SemEvolution()
+    return srv[0]
+
+
+def _qr(dados: dict[str, Any] | None) -> str | None:
+    """Imagem do QR code (data:image/png;base64,...) na resposta da Evolution v2 (ou v1)."""
+    d = dados or {}
+    b64 = d.get("base64") or (d.get("qrcode") or {}).get("base64")
+    if not b64:
+        return None
+    return b64 if str(b64).startswith("data:") else f"data:image/png;base64,{b64}"
+
+
+def criar_instancia(instancia: str) -> str | None:
+    """Cria a instância já com o webhook do agente e devolve o QR code."""
+    url, chave = _servidor()
+    r = httpx.post(
+        f"{url}/instance/create",
+        headers={"apikey": chave},
+        json={
+            "instanceName": instancia,
+            "integration": "WHATSAPP-BAILEYS",
+            "qrcode": True,
+            "webhook": {
+                "url": settings.EVOLUTION_WEBHOOK,
+                "byEvents": False,
+                "base64": False,
+                "events": ["MESSAGES_UPSERT"],
+            },
+        },
+        timeout=20,
+    )
+    r.raise_for_status()
+    _onde[instancia] = (url, chave)
+    _cache.update(em=0.0, estados=None)
+    return _qr(r.json())
+
+
+def estado(instancia: str) -> str:
+    """conectado, conectando, desconectado ou não achado."""
+    url, chave = _servidor(instancia)
+    r = httpx.get(
+        f"{url}/instance/connectionState/{instancia}",
+        headers={"apikey": chave},
+        timeout=8,
+    )
+    if r.status_code == 404:
+        return "não achado"
+    r.raise_for_status()
+    st = (r.json().get("instance") or {}).get("state") or r.json().get("state")
+    res = ESTADOS.get(str(st or "").lower(), str(st or "desconhecido"))
+    guardado = _cache["estados"]
+    if guardado and guardado["estados"].get(instancia) != res:
+        _cache.update(
+            em=0.0, estados=None
+        )  # a lista da tela não pode mostrar o estado velho
+    return res
+
+
+def qr_code(instancia: str) -> str | None:
+    """Pede um QR code novo para a instância (o da Evolution vale uns 40 segundos)."""
+    url, chave = _servidor(instancia)
+    r = httpx.get(
+        f"{url}/instance/connect/{instancia}", headers={"apikey": chave}, timeout=15
+    )
+    r.raise_for_status()
+    return _qr(r.json())
+
+
+def numero_de(instancia: str) -> str:
+    """Número de WhatsApp que leu o QR code (55 + DDD + número), ou "" se não souber."""
+    url, chave = _servidor(instancia)
+    r = httpx.get(
+        f"{url}/instance/fetchInstances",
+        params={"instanceName": instancia},
+        headers={"apikey": chave},
+        timeout=8,
+    )
+    r.raise_for_status()
+    itens = r.json() or []
+    for item in itens if isinstance(itens, list) else [itens]:
+        if not isinstance(item, dict):
+            continue
+        inst = item.get("instance") or {}
+        jid = item.get("ownerJid") or item.get("owner") or inst.get("owner") or ""
+        digitos = "".join(ch for ch in str(jid).split("@")[0] if ch.isdigit())
+        if digitos:
+            return digitos
+    return ""
+
+
+def desconectar(instancia: str) -> None:
+    url, chave = _servidor(instancia)
+    httpx.delete(
+        f"{url}/instance/logout/{instancia}", headers={"apikey": chave}, timeout=15
+    ).raise_for_status()
+    _cache.update(em=0.0, estados=None)
+
+
+def apagar(instancia: str) -> None:
+    url, chave = _servidor(instancia)
+    r = httpx.delete(
+        f"{url}/instance/delete/{instancia}", headers={"apikey": chave}, timeout=15
+    )
+    if r.status_code != 404:
+        r.raise_for_status()
+    _onde.pop(instancia, None)
+    _cache.update(em=0.0, estados=None)

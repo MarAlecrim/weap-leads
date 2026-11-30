@@ -1,4 +1,8 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { Columns3, Download } from "lucide-react"
 import { useEffect, useState } from "react"
@@ -40,6 +44,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { useMinhaConta } from "@/hooks/useContas"
 import useCustomToast from "@/hooks/useCustomToast"
 
 export const Route = createFileRoute("/_layout/busca")({
@@ -108,6 +113,7 @@ function Busca() {
   const [pularDisparo, setPularDisparo] = useState(true)
   const [baixando, setBaixando] = useState(false)
   const { showErrorToast } = useCustomToast()
+  const qc = useQueryClient()
   const { colunas, alternar } = useColunas()
   const ver = (c: Coluna) => colunas.includes(c)
   const nColunas = 3 + colunas.length
@@ -152,6 +158,7 @@ function Busca() {
     setBaixando(true)
     try {
       await baixarPlanilha(filtros, so_marcados ? marcados : [], pularDisparo)
+      qc.invalidateQueries({ queryKey: ["minha-conta"] })
     } catch (e) {
       showErrorToast((e as Error).message)
     } finally {
@@ -162,7 +169,10 @@ function Busca() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Busca de leads</h1>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h1 className="text-2xl font-bold tracking-tight">Busca de leads</h1>
+          <Creditos />
+        </div>
         <p className="text-muted-foreground">
           Empresas ativas da Receita, da nota mais alta para a mais baixa. A
           nota mostra o quanto a empresa se parece com quem já é cliente da
@@ -455,5 +465,23 @@ function Busca() {
         onClose={() => setAberto(null)}
       />
     </div>
+  )
+}
+
+/** Créditos do mês (só aparece para conta com limite). */
+function Creditos() {
+  const { data } = useMinhaConta()
+  if (!data?.leads_mes) return null
+  const sobram = Math.max(data.leads_mes - (data.usados_mes ?? 0), 0)
+  return (
+    <span
+      className="text-sm text-muted-foreground"
+      title="Exportar a planilha e mandar para o disparo gastam 1 crédito por lead. Ver na tela não gasta."
+    >
+      <strong className="text-foreground">
+        {sobram.toLocaleString("pt-BR")}
+      </strong>{" "}
+      de {data.leads_mes.toLocaleString("pt-BR")} créditos neste mês
+    </span>
   )
 }

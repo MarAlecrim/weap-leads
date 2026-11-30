@@ -6,9 +6,11 @@ import { type UserPublic, UsersService } from "@/client"
 import AddUser from "@/components/Admin/AddUser"
 import { Contas } from "@/components/Admin/Contas"
 import { columns, type UserTableData } from "@/components/Admin/columns"
+import { Descadastro } from "@/components/Admin/Descadastro"
 import { Nichos } from "@/components/Admin/Nichos"
 import { Numeros } from "@/components/Admin/Numeros"
 import { MeuRoteiro } from "@/components/Admin/Roteiro"
+import { Whatsapp } from "@/components/Admin/Whatsapp"
 import { DataTable } from "@/components/Common/DataTable"
 import PendingUsers from "@/components/Pending/PendingUsers"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -93,11 +95,14 @@ function Usuarios() {
 const ABAS_WEAP = [
   { valor: "usuarios", titulo: "Usuários", Componente: Usuarios },
   { valor: "contas", titulo: "Contas", Componente: Contas },
+  { valor: "whatsapp", titulo: "Conectar WhatsApp", Componente: Whatsapp },
   { valor: "numeros", titulo: "Números de WhatsApp", Componente: Numeros },
   { valor: "nichos", titulo: "Nichos da busca", Componente: Nichos },
+  { valor: "descadastro", titulo: "Descadastro", Componente: Descadastro },
 ]
 const ABAS_CLIENTE = [
   { valor: "usuarios", titulo: "Usuários", Componente: Usuarios },
+  { valor: "whatsapp", titulo: "WhatsApp", Componente: Whatsapp },
   { valor: "roteiro", titulo: "Roteiro do agente", Componente: MeuRoteiro },
 ]
 

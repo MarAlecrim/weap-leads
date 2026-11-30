@@ -61,6 +61,7 @@ export function MandarDisparo({ filtros, marcados, total, onFeito }: Props) {
         },
       }),
     onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: ["minha-conta"] })
       const partes = [`${numero.format(r.adicionados)} entraram na fila`]
       if (r.ja_no_disparo)
         partes.push(`${numero.format(r.ja_no_disparo)} já estavam no disparo`)

@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
 
 import { Footer } from "@/components/Common/Footer"
+import { AceitarTermos } from "@/components/Common/Termos"
 import AppSidebar from "@/components/Sidebar/AppSidebar"
 import {
   SidebarInset,
@@ -8,6 +9,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { isLoggedIn } from "@/hooks/useAuth"
+import { useMinhaConta } from "@/hooks/useContas"
 
 export const Route = createFileRoute("/_layout")({
   component: Layout,
@@ -21,6 +23,7 @@ export const Route = createFileRoute("/_layout")({
 })
 
 function Layout() {
+  const { data: conta } = useMinhaConta()
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -30,7 +33,7 @@ function Layout() {
         </header>
         <main className="min-w-0 flex-1 p-4 md:p-8">
           <div className="mx-auto max-w-7xl">
-            <Outlet />
+            {conta?.termos_pendente ? <AceitarTermos /> : <Outlet />}
           </div>
         </main>
         <Footer />

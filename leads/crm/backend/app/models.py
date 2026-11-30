@@ -3,8 +3,8 @@ from datetime import datetime, timezone
 from typing import Any
 
 from pydantic import EmailStr
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Uuid
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlmodel import Field, SQLModel
 
 
@@ -136,6 +136,8 @@ class Conta(SQLModel, table=True):
     assunto: str = Field(default="", max_length=200)
     oferta: str = Field(default="", max_length=1000)
     regras: str = Field(default="", max_length=3000)
+    # leads por mês (exportar planilha e mandar ao disparo gastam 1 por lead); 0 = sem limite
+    leads_mes: int = 0
     criado_em: datetime = Field(
         default_factory=get_datetime_utc,
         sa_column=Column(DateTime(timezone=True), nullable=False),
@@ -156,6 +158,74 @@ class ContaNumero(SQLModel, table=True):
             nullable=False,
             index=True,
         )
+    )
+
+
+class WhatsappPendente(SQLModel, table=True):
+    """Número que a conta começou a conectar pela tela (instância criada na Evolution, esperando
+    o QR code ser lido). Quando conecta, vira linha em sdr_instancias e sai daqui."""
+
+    __tablename__ = "crm_whatsapp_pendente"
+
+    instancia: str = Field(max_length=120, primary_key=True)
+    conta_id: int = Field(
+        sa_column=Column(
+            Integer,
+            ForeignKey("crm_conta.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        )
+    )
+    responsavel: str = Field(max_length=120)
+    aviso: str = Field(max_length=20)
+    criado_em: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class Consumo(SQLModel, table=True):
+    """Créditos gastos: quem tirou quantos leads da base, quando, como e com quais filtros."""
+
+    __tablename__ = "crm_consumo"
+
+    id: int | None = Field(default=None, primary_key=True)
+    conta_id: int = Field(
+        sa_column=Column(
+            Integer,
+            ForeignKey("crm_conta.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        )
+    )
+    usuario: str = Field(max_length=255)
+    tipo: str = Field(max_length=20)  # planilha ou disparo
+    quantidade: int
+    filtros: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSONB))
+    criado_em: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False, index=True),
+    )
+
+
+class Aceite(SQLModel, table=True):
+    """Prova de que o usuário aceitou um documento (termos de uso, aviso do WhatsApp)."""
+
+    __tablename__ = "crm_aceite"
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: uuid.UUID = Field(
+        sa_column=Column(
+            Uuid, ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True
+        )
+    )
+    conta_id: int
+    documento: str = Field(max_length=40)
+    versao: str = Field(max_length=20)
+    detalhe: str = Field(default="", max_length=200)
+    criado_em: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
     )
 
 

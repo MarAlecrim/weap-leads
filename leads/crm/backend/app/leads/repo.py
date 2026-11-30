@@ -346,13 +346,17 @@ def chaves_no_disparo(chaves: set[str]) -> set[str]:
                     text("SELECT chave FROM sdr_leads WHERE chave = ANY(:k)"), k
                 )
             }
-            if c.execute(text("SELECT to_regclass('sdr_fila') IS NOT NULL")).scalar():
-                achou |= {
-                    r[0]
-                    for r in c.execute(
-                        text("SELECT chave FROM sdr_fila WHERE chave = ANY(:k)"), k
-                    )
-                }
+            for tabela in ("sdr_fila", "sdr_descadastro"):
+                if c.execute(
+                    text("SELECT to_regclass(:t) IS NOT NULL"), {"t": tabela}
+                ).scalar():
+                    achou |= {
+                        r[0]
+                        for r in c.execute(
+                            text(f"SELECT chave FROM {tabela} WHERE chave = ANY(:k)"),
+                            k,
+                        )
+                    }
             return achou
     except Exception:  # banco do agente fora do ar não pode derrubar a busca
         log.exception("Falha ao consultar o banco do agente")
@@ -945,3 +949,76 @@ def gravar_conta_no_agente(conta: dict[str, Any], numeros: list[str]) -> bool:
         if "sdr_contas" in msg or "conta_id" in msg or "permission denied" in msg:
             raise SemRoteiroNoAgente() from e
         raise
+
+
+# ---------- Descadastro (lista única: quem pediu para parar não recebe de nenhuma conta) ----------
+
+
+class SemDescadastro(RuntimeError):
+    """Falta o SQL n8n/atualizacao-descadastro no banco do agente."""
+
+
+def _descadastro(fazer: Any) -> Any:
+    eng = _engine_agente()
+    if not eng:
+        raise SemBancoDoAgente()
+    try:
+        with eng.begin() as c:
+            if not c.execute(
+                text("SELECT to_regclass('sdr_descadastro') IS NOT NULL")
+            ).scalar():
+                raise SemDescadastro()
+            return fazer(c)
+    except ProgrammingError as e:
+        if "permission denied" in str(e).lower():
+            raise SemDescadastro() from e
+        raise
+
+
+def descadastrados(busca: str = "", limite: int = 200) -> list[dict[str, Any]]:
+    digitos = "".join(ch for ch in busca if ch.isdigit())
+
+    def fazer(c: Any) -> list[dict[str, Any]]:
+        rs = c.execute(
+            text(
+                """SELECT chave, coalesce(telefone, chave) AS telefone, coalesce(motivo, '') AS motivo,
+                          origem, coalesce(criado_por, '') AS criado_por, criado_em
+                     FROM sdr_descadastro
+                    WHERE :d = '' OR chave LIKE '%' || :d || '%' OR telefone LIKE '%' || :d || '%'
+                    ORDER BY criado_em DESC LIMIT :lim"""
+            ),
+            {"d": digitos, "lim": limite},
+        ).mappings()
+        return [dict(r) for r in rs]
+
+    return list(_descadastro(fazer))
+
+
+def descadastrar(telefone: str, motivo: str, por: str) -> bool:
+    """Põe o telefone na lista. Devolve False se já estava."""
+
+    def fazer(c: Any) -> bool:
+        r = c.execute(
+            text(
+                """INSERT INTO sdr_descadastro (chave, telefone, motivo, origem, criado_por)
+                   SELECT sdr_chave(:t), :t, :m, 'manual', :p WHERE sdr_chave(:t) IS NOT NULL
+                   ON CONFLICT (chave) DO NOTHING"""
+            ),
+            {"t": telefone, "m": motivo, "p": por},
+        )
+        return bool(r.rowcount)
+
+    return bool(_descadastro(fazer))
+
+
+def tirar_do_descadastro(chave: str) -> bool:
+    """Só para engano de digitação na lista manual (quem pediu na conversa não sai)."""
+
+    def fazer(c: Any) -> bool:
+        r = c.execute(
+            text("DELETE FROM sdr_descadastro WHERE chave = :c AND origem = 'manual'"),
+            {"c": chave},
+        )
+        return bool(r.rowcount)
+
+    return bool(_descadastro(fazer))
