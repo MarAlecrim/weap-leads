@@ -190,9 +190,15 @@ def _termos_pendente(session: SessionDep, u: User) -> bool:
 
 
 @router.get("/termos", response_model=Termos)
-def ler_termos(_u: CurrentUser) -> Any:
-    """Texto dos termos de uso (versão atual)."""
+def ler_termos() -> Any:
+    """Texto dos termos de uso (versão atual). Público: a página /termos abre sem login."""
     return Termos(versao=termos.VERSAO, texto=termos.TEXTO)
+
+
+@router.get("/privacidade", response_model=Termos)
+def ler_privacidade() -> Any:
+    """Texto da Política de Privacidade (versão atual). Público: /privacidade abre sem login."""
+    return Termos(versao=termos.VERSAO, texto=termos.PRIVACIDADE)
 
 
 @router.post("/termos/aceitar", response_model=MinhaConta)

@@ -212,3 +212,13 @@ def test_descadastro(
     assert (
         client.delete(f"{API}/leads/descadastro/{chave}", headers=h).status_code == 204
     )
+
+
+def test_termos_e_privacidade_sem_login(client: TestClient) -> None:
+    t = client.get(f"{API}/contas/termos").json()
+    p = client.get(f"{API}/contas/privacidade").json()
+    assert t["versao"] == p["versao"] == termos.VERSAO
+    assert "(/privacidade)" in t["texto"]
+    assert "Suboperadores" in p["texto"] or "suboperadores" in p["texto"]
+    # nada de campo por preencher no que o cliente vai aceitar
+    assert "PREENCHER" not in t["texto"] + p["texto"]
