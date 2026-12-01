@@ -91,4 +91,6 @@ Feito: contas separadas (item 1) no CRM, com a tela Admin → Contas.
 - Termos de uso: todo usuário de conta de cliente aceita a versão atual antes de usar o sistema (`crm_aceite`); mudar o texto muda a versão e pede o aceite de novo. O texto é um rascunho e precisa de revisão jurídica antes do primeiro cliente. O aceite do aviso do WhatsApp também fica em `crm_aceite`.
 - Descadastro (item 5): `sdr_descadastro` no weap_sdr, alimentado pelo `opt_out` do agente e pela aba Admin → Descadastro; a fila recusa esses telefones. Instalação: `n8n/atualizacao-descadastro/LEIA-ME.md`.
 
+**Termos v2, Política de Privacidade e origem do contato (01/12/2026):** termos versão 2026-12-01 em nome de Marcio de Oliveira Alecrim (CNPJ 68.265.625/0001-47), foro de Curitiba/PR, contato e encarregado (DPO) privacidade@weap.com.br / Márcio. Termos e política ficam públicos em /termos e /privacidade. Regra LGPD aprovada pelo Márcio: a primeira mensagem do disparo (WEAP e clientes) se identifica e diz que o contato veio do cadastro público do CNPJ; o prompt do disparo deixa de proibir essa menção.
+
 Fica para depois: cobrança pelo Asaas, cadastro aberto ao público, workflow único de disparo, termos de uso revisados por advogado.

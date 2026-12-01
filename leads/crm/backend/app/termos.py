@@ -8,11 +8,11 @@ Os dois textos também ficam públicos, sem login, em /termos e /privacidade.
 VERSAO = "2026-12-01"
 
 # Dados da WEAP que aparecem nos textos
-EMPRESA = "PREENCHER_RAZAO_SOCIAL"
-CNPJ = "PREENCHER_CNPJ"
-FORO = "PREENCHER_COMARCA"
-EMAIL_PRIVACIDADE = "PREENCHER_EMAIL"
-ENCARREGADO = "PREENCHER_ENCARREGADO"
+EMPRESA = "Marcio de Oliveira Alecrim"
+CNPJ = "68.265.625/0001-47"
+FORO = "Curitiba/PR"
+EMAIL_PRIVACIDADE = "privacidade@weap.com.br"
+ENCARREGADO = "Márcio de Oliveira Alecrim"
 
 _DADOS = {
     "empresa": EMPRESA,
@@ -30,7 +30,7 @@ Versão de {versao}. Ao usar o Clientto, você e a empresa da sua conta ("Client
 
 ## 1. Quem somos e o que é o Clientto
 
-O Clientto é um sistema da {empresa}, CNPJ {cnpj} ("WEAP"), para encontrar empresas na base pública de CNPJs da Receita Federal, organizar os contatos num funil e conversar com eles pelo WhatsApp, com ajuda de um agente de inteligência artificial (IA).
+O Clientto é um sistema de {empresa}, CNPJ {cnpj} ("WEAP"), para encontrar empresas na base pública de CNPJs da Receita Federal, organizar os contatos num funil e conversar com eles pelo WhatsApp, com ajuda de um agente de inteligência artificial (IA).
 
 A WEAP não promete resultado de vendas nem garante a entrega de mensagens pelo WhatsApp.
 
@@ -109,7 +109,7 @@ Dúvidas sobre estes termos: {email}. Encarregado de dados (DPO) da WEAP: {encar
 _PRIVACIDADE = """\
 # Política de Privacidade do Clientto
 
-Versão de {versao}. Esta política explica quais dados pessoais o Clientto trata, por quê, com quem compartilha e como exercer seus direitos. O Clientto é um sistema da {empresa}, CNPJ {cnpj} ("WEAP").
+Versão de {versao}. Esta política explica quais dados pessoais o Clientto trata, por quê, com quem compartilha e como exercer seus direitos. O Clientto é um sistema de {empresa}, CNPJ {cnpj} ("WEAP").
 
 ## 1. A quem esta política se aplica
 
