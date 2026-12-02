@@ -1,5 +1,7 @@
 import csv
 import io
+import tempfile
+from collections.abc import Iterator
 from datetime import datetime
 from typing import Annotated, Any
 
@@ -219,18 +221,21 @@ class FilaResultado(BaseModel):
     sem_whatsapp: int
 
 
-def _linhas_do_pedido(
-    session: SessionDep, pedido: PlanilhaPedido
-) -> list[dict[str, Any]]:
+def _filtros_do_pedido(pedido: PlanilhaPedido) -> repo.Filtros:
     q = {k: v for k, v in pedido.filtros.items() if v not in (None, "")}
     if "porte" in q and isinstance(q["porte"], str):
         q["porte"] = [q["porte"]]
     q.pop("pagina", None)
     try:
-        f = _filtros(**q)
+        return _filtros(**q)
     except TypeError:
         raise HTTPException(status_code=422, detail="Filtro inválido")
-    return repo.para_planilha(session, f, pedido.cnpjs or None)
+
+
+def _linhas_do_pedido(
+    session: SessionDep, pedido: PlanilhaPedido
+) -> list[dict[str, Any]]:
+    return repo.para_planilha(session, _filtros_do_pedido(pedido), pedido.cnpjs or None)
 
 
 def _registro(pedido: PlanilhaPedido) -> dict[str, Any]:
@@ -606,61 +611,103 @@ def mandar_para_disparo(
         raise HTTPException(status_code=422, detail=f"Número desconhecido: {e}")
 
 
+COLUNAS_PLANILHA = [
+    "nome_empresa",
+    "telefone",
+    "endereco",
+    "website",
+    "rating",
+    "reviews",
+    "especialidades",
+    "mensagem",
+    "disparo",
+    "decisor",
+    "email",
+    "cnpj",
+    "nota",
+]
+
+
+# a planilha completa leva também quem não tem celular: estas colunas vão no fim,
+# para não mexer na ordem das colunas que o disparo lê
+COLUNAS_COMPLETA = ["telefone1", "telefone2", "razao_social", "cidade", "uf", "porte"]
+
+
+def _linha_planilha(r: dict[str, Any], completa: bool = False) -> list[Any]:
+    linha = [
+        r["nome"],
+        f"55{r['whatsapp']}@s.whatsapp.net" if r["whatsapp"] else "",
+        r["endereco"],
+        "",
+        "",
+        "",
+        r["atividade"],
+        "",
+        "",
+        r["decisor"],
+        r["email"],
+        r["cnpj"],
+        r["nota"],
+    ]
+    if completa:
+        linha += [r[c] for c in COLUNAS_COMPLETA]
+    return linha
+
+
+def _ler_arquivo(arq: Any) -> Iterator[bytes]:
+    try:
+        arq.seek(0)
+        while bloco := arq.read(1024 * 1024):
+            yield bloco
+    finally:
+        arq.close()
+
+
 @router.post("/planilha")
 def planilha(
     session: SessionDep, u: CurrentUser, pedido: PlanilhaPedido
 ) -> StreamingResponse:
-    """CSV no mesmo formato da planilha do disparo (só quem tem celular).
-    Cada lead da planilha gasta 1 crédito da conta."""
-    linhas = _linhas_do_pedido(session, pedido)
-    if pedido.pular_disparo or u.conta_id != CONTA_WEAP:
-        # cliente nunca leva quem já está no disparo ou pediu para não receber mensagem
-        linhas = [r for r in linhas if not r["no_disparo"]]
-    linhas = [r for r in linhas if r["whatsapp"]]
-    creditos.confere(session, u.conta_id, len(linhas))
-    creditos.gasta(session, u, "planilha", len(linhas), _registro(pedido))
-
-    buf = io.StringIO()
-    buf.write("﻿")  # acentos certos no Excel e no Google Planilhas
-    w = csv.writer(buf)
-    w.writerow(
-        [
-            "nome_empresa",
-            "telefone",
-            "endereco",
-            "website",
-            "rating",
-            "reviews",
-            "especialidades",
-            "mensagem",
-            "disparo",
-            "decisor",
-            "email",
-            "cnpj",
-            "nota",
-        ]
-    )
-    for r in linhas:
-        w.writerow(
-            [
-                r["nome"],
-                f"55{r['whatsapp']}@s.whatsapp.net",
-                r["endereco"],
-                "",
-                "",
-                "",
-                r["atividade"],
-                "",
-                "",
-                r["decisor"],
-                r["email"],
-                r["cnpj"],
-                r["nota"],
-            ]
+    """CSV no mesmo formato da planilha do disparo. Cada lead da planilha gasta 1
+    crédito da conta. Normal: até 3.000, só quem tem celular. Usuário com exporta_tudo
+    (liberado pelo administrador da WEAP): a busca inteira, sem limite, e também quem
+    não tem celular (a não ser que a busca peça "Tem celular"), com colunas a mais.
+    O CSV vai sendo escrito num arquivo temporário (a memória não cresce com a busca);
+    os créditos só são conferidos e gastos depois de saber quantos leads saíram."""
+    f = _filtros_do_pedido(pedido)
+    completa = u.exporta_tudo
+    pular = pedido.pular_disparo or u.conta_id != CONTA_WEAP
+    arq = tempfile.SpooledTemporaryFile(max_size=8 * 1024 * 1024, mode="w+b")
+    try:
+        txt = io.TextIOWrapper(arq, encoding="utf-8", newline="", write_through=True)
+        txt.write("\ufeff")  # acentos certos no Excel e no Google Planilhas
+        w = csv.writer(txt)
+        w.writerow(COLUNAS_PLANILHA + (COLUNAS_COMPLETA if completa else []))
+        n = 0
+        lotes = repo.planilha_em_lotes(
+            session,
+            f,
+            pedido.cnpjs or None,
+            limite=None if completa else repo.LIMITE_PLANILHA,
+            so_celular=not completa,
         )
+        for lote in lotes:
+            for r in lote:
+                # cliente nunca leva quem já está no disparo ou pediu para não receber mensagem
+                if (not completa and not r["whatsapp"]) or (pular and r["no_disparo"]):
+                    continue
+                w.writerow(_linha_planilha(r, completa))
+                n += 1
+        txt.flush()
+        txt.detach()
+        creditos.confere(session, u.conta_id, n)
+        creditos.gasta(session, u, "planilha", n, _registro(pedido))
+    except BaseException:
+        arq.close()
+        raise
+
     nome = f"leads-{pedido.filtros.get('nicho') or 'busca'}-{datetime.now():%Y-%m-%d-%H%M}.csv"
     return StreamingResponse(
-        iter([buf.getvalue()]),
+        _ler_arquivo(arq),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{nome}"'},
     )

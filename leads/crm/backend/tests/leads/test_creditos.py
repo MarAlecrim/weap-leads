@@ -89,7 +89,11 @@ def test_planilha_gasta_creditos(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     c, h = conta["conta"], conta["h"]
-    monkeypatch.setattr(repo, "para_planilha", lambda s, f, cnpjs: _linhas(8))
+    monkeypatch.setattr(
+        repo,
+        "planilha_em_lotes",
+        lambda s, f, cnpjs, **kw: iter([_linhas(5), _linhas(3)]),
+    )
     r = client.post(f"{API}/leads/planilha", headers=h, json={"filtros": {"uf": "PR"}})
     assert r.status_code == 200
     assert creditos.usados(db, c.id) == 8
@@ -102,12 +106,53 @@ def test_planilha_gasta_creditos(
     assert creditos.usados(db, c.id) == 8
 
 
+def test_so_admin_da_weap_libera_planilha_completa(
+    client: TestClient,
+    db: Session,
+    conta: dict[str, Any],
+    superuser_token_headers: dict[str, str],
+) -> None:
+    u, h = conta["user"], conta["h"]
+    # o administrador do cliente não consegue se liberar
+    r = client.patch(f"{API}/users/{u.id}", headers=h, json={"exporta_tudo": True})
+    assert r.status_code == 200
+    assert r.json()["exporta_tudo"] is False
+    r = client.post(
+        f"{API}/users/",
+        headers=h,
+        json={
+            "email": random_email(),
+            "password": random_lower_string(),
+            "exporta_tudo": True,
+        },
+    )
+    assert r.status_code == 200
+    assert r.json()["exporta_tudo"] is False
+    novo = r.json()["id"]
+    # o administrador da WEAP libera
+    r = client.patch(
+        f"{API}/users/{u.id}",
+        headers=superuser_token_headers,
+        json={"exporta_tudo": True},
+    )
+    assert r.json()["exporta_tudo"] is True
+    # mexer em outro campo não desliga
+    r = client.patch(
+        f"{API}/users/{u.id}", headers=superuser_token_headers, json={"full_name": "X"}
+    )
+    assert r.json()["exporta_tudo"] is True
+    db.execute(delete(User).where(col(User.id) == novo))
+    db.commit()
+
+
 def test_weap_nao_tem_limite(
     client: TestClient,
     superuser_token_headers: dict[str, str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(repo, "para_planilha", lambda s, f, cnpjs: _linhas(50))
+    monkeypatch.setattr(
+        repo, "planilha_em_lotes", lambda s, f, cnpjs, **kw: iter([_linhas(50)])
+    )
     r = client.post(
         f"{API}/leads/planilha", headers=superuser_token_headers, json={"filtros": {}}
     )
