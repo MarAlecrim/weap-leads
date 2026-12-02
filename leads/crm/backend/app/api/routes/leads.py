@@ -1,5 +1,4 @@
 import csv
-import io
 import tempfile
 from collections.abc import Iterator
 from datetime import datetime
@@ -654,7 +653,7 @@ def _linha_planilha(r: dict[str, Any], completa: bool = False) -> list[Any]:
     return linha
 
 
-def _ler_arquivo(arq: Any) -> Iterator[bytes]:
+def _ler_arquivo(arq: Any) -> Iterator[str]:
     try:
         arq.seek(0)
         while bloco := arq.read(1024 * 1024):
@@ -676,11 +675,12 @@ def planilha(
     f = _filtros_do_pedido(pedido)
     completa = u.exporta_tudo
     pular = pedido.pular_disparo or u.conta_id != CONTA_WEAP
-    arq = tempfile.SpooledTemporaryFile(max_size=8 * 1024 * 1024, mode="w+b")
+    # arquivo de verdade em modo texto: o SpooledTemporaryFile do Python 3.10
+    # (o da imagem) não aceita ser embrulhado num TextIOWrapper
+    arq = tempfile.TemporaryFile(mode="w+", encoding="utf-8", newline="")
     try:
-        txt = io.TextIOWrapper(arq, encoding="utf-8", newline="", write_through=True)
-        txt.write("\ufeff")  # acentos certos no Excel e no Google Planilhas
-        w = csv.writer(txt)
+        arq.write("\ufeff")  # acentos certos no Excel e no Google Planilhas
+        w = csv.writer(arq)
         w.writerow(COLUNAS_PLANILHA + (COLUNAS_COMPLETA if completa else []))
         n = 0
         lotes = repo.planilha_em_lotes(
@@ -697,8 +697,7 @@ def planilha(
                     continue
                 w.writerow(_linha_planilha(r, completa))
                 n += 1
-        txt.flush()
-        txt.detach()
+        arq.flush()
         creditos.confere(session, u.conta_id, n)
         creditos.gasta(session, u, "planilha", n, _registro(pedido))
     except BaseException:
