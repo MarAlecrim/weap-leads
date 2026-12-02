@@ -726,8 +726,12 @@ export class LeadsService {
     
     /**
      * Planilha
-     * CSV no mesmo formato da planilha do disparo (só quem tem celular).
-     * Cada lead da planilha gasta 1 crédito da conta.
+     * CSV no mesmo formato da planilha do disparo. Cada lead da planilha gasta 1
+     * crédito da conta. Normal: até 3.000, só quem tem celular. Usuário com exporta_tudo
+     * (liberado pelo administrador da WEAP): a busca inteira, sem limite, e também quem
+     * não tem celular (a não ser que a busca peça "Tem celular"), com colunas a mais.
+     * O CSV vai sendo escrito num arquivo temporário (a memória não cresce com a busca);
+     * os créditos só são conferidos e gastos depois de saber quantos leads saíram.
      * @param data The data for the request.
      * @param data.requestBody
      * @returns unknown Successful Response

@@ -551,6 +551,7 @@ export type UserCreate = {
     full_name?: (string | null);
     perfil?: string;
     numeros?: Array<(string)>;
+    exporta_tudo?: boolean;
     password: string;
     conta_id?: (number | null);
 };
@@ -562,6 +563,7 @@ export type UserPublic = {
     full_name?: (string | null);
     perfil?: string;
     numeros?: Array<(string)>;
+    exporta_tudo?: boolean;
     id: string;
     conta_id?: number;
     created_at?: (string | null);
@@ -585,6 +587,7 @@ export type UserUpdate = {
     full_name?: (string | null);
     perfil?: (string | null);
     numeros?: (Array<(string)> | null);
+    exporta_tudo?: (boolean | null);
     password?: (string | null);
     conta_id?: (number | null);
 };

@@ -85,6 +85,8 @@ def create_user(
     """
     Create new user (na conta de quem cria; o administrador da WEAP escolhe a conta).
     """
+    if not e_admin_weap(current_user):
+        user_in.exporta_tudo = False  # só o administrador da WEAP libera
     if not e_admin_weap(current_user) or not user_in.conta_id:
         user_in.conta_id = current_user.conta_id
     _checa_conta(session, user_in, user_in.conta_id)
@@ -232,6 +234,7 @@ def update_user(
     if db_user:
         if not e_admin_weap(current_user):
             user_in.conta_id = None
+            user_in.exporta_tudo = None  # só o administrador da WEAP libera
         _checa_conta(session, user_in, user_in.conta_id or db_user.conta_id)
     if not db_user:
         raise HTTPException(

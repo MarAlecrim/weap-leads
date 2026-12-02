@@ -25,6 +25,9 @@ class UserBase(SQLModel):
         default_factory=list,
         sa_column=Column(ARRAY(String), nullable=False, server_default="{}"),
     )
+    # planilha da busca inteira, sem o limite de 3.000 e com quem não tem celular.
+    # Só o administrador da WEAP liga.
+    exporta_tudo: bool = False
 
 
 # Conta 1 = a WEAP (dona do sistema). Cada cliente do Clientto tem a sua conta.
@@ -53,6 +56,7 @@ class UserUpdate(UserBase):
     password: str | None = Field(default=None, min_length=8, max_length=128)
     perfil: str | None = Field(default=None, max_length=20)  # type: ignore[assignment]
     numeros: list[str] | None = None  # type: ignore[assignment]
+    exporta_tudo: bool | None = None  # type: ignore[assignment]
     conta_id: int | None = None
 
 

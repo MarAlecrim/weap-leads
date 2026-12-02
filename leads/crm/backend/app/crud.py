@@ -34,7 +34,7 @@ def create_user(*, session: Session, user_create: UserCreate) -> User:
 
 def update_user(*, session: Session, db_user: User, user_in: UserUpdate) -> Any:
     user_data = user_in.model_dump(exclude_unset=True)
-    for campo in ("perfil", "numeros", "conta_id"):
+    for campo in ("perfil", "numeros", "conta_id", "exporta_tudo"):
         if campo in user_data and user_data[campo] is None:
             del user_data[campo]
     _perfil_coerente(user_data, db_user.perfil)

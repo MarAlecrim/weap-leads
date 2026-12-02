@@ -44,6 +44,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import useAuth from "@/hooks/useAuth"
 import { useMinhaConta } from "@/hooks/useContas"
 import useCustomToast from "@/hooks/useCustomToast"
 
@@ -114,6 +115,7 @@ function Busca() {
   const [baixando, setBaixando] = useState(false)
   const { showErrorToast } = useCustomToast()
   const qc = useQueryClient()
+  const { user } = useAuth()
   const { colunas, alternar } = useColunas()
   const ver = (c: Coluna) => colunas.includes(c)
   const nColunas = 3 + colunas.length
@@ -249,7 +251,11 @@ function Busca() {
             onClick={() => baixar(false)}
           >
             <Download />{" "}
-            {baixando ? "Gerando a planilha…" : "Planilha de todos"}
+            {baixando
+              ? "Gerando a planilha…"
+              : user?.exporta_tudo
+                ? "Planilha de todos"
+                : "Planilha de todos (até 3.000)"}
           </Button>
           <MandarDisparo
             filtros={filtros ?? filtrosPadrao}

@@ -21,7 +21,7 @@ from app.leads import notas, texto
 
 log = logging.getLogger(__name__)
 
-LIMITE_PLANILHA = 3000  # mandar para o disparo; a planilha não tem limite
+LIMITE_PLANILHA = 3000  # quem não tem exporta_tudo e o mandar para o disparo
 LOTE_PLANILHA = 5000  # linhas lidas do banco por vez na planilha
 POR_PAGINA = 50
 
@@ -710,18 +710,25 @@ def para_planilha(
 
 
 def planilha_em_lotes(
-    s: Session, f: Filtros, cnpjs: list[str] | None = None
+    s: Session,
+    f: Filtros,
+    cnpjs: list[str] | None = None,
+    limite: int | None = LIMITE_PLANILHA,
+    so_celular: bool = True,
 ) -> Iterator[list[dict[str, Any]]]:
-    """A busca inteira, sem limite, em lotes: lê com cursor no servidor para não
-    carregar centenas de milhares de empresas na memória. A planilha só leva quem
-    tem celular, então o filtro de celular já vai na consulta."""
-    f = replace(_so_cnpj(f), celular=True)
+    """A busca em lotes, lida com cursor no servidor para não carregar centenas de
+    milhares de empresas na memória. Sem limite (None) traz a busca inteira.
+    Com so_celular, o filtro de celular já vai na consulta (a planilha do disparo
+    só leva quem tem WhatsApp); sem ele, vale o filtro de celular da própria busca."""
+    f = _so_cnpj(f)
+    if so_celular:
+        f = replace(f, celular=True)
     w, p = _where(f, s)
     p |= _params_base(f, s)
     if cnpjs:
         w += " AND e.cnpj = ANY(:cnpjs)"
         p["cnpjs"] = [c.upper() for c in cnpjs]
-    sql, _ = _consulta(s, f, w, "")
+    sql, _ = _consulta(s, f, w, f"LIMIT {int(limite)}" if limite else "")
     rs = s.execute(
         text(sql),
         p,

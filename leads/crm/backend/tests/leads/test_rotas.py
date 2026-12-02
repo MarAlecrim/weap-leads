@@ -1,12 +1,17 @@
 """Rotas da busca. Precisa do banco com o schema receita (banco/01 a 05 do leads/)."""
 
+import csv
+import io
+from typing import Any
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.core.config import settings
 from app.leads import notas, repo
+from app.models import User
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -200,31 +205,71 @@ def test_busca_por_cnae(
     assert _busca(client, h, cnae="123")["count"] == 0
 
 
-def test_planilha_leva_a_busca_inteira(
-    client: TestClient,
-    db: Session,
-    superuser_token_headers: dict[str, str],
-    monkeypatch: pytest.MonkeyPatch,
+def _csv(r: Any) -> list[list[str]]:
+    assert r.status_code == 200
+    return list(csv.reader(io.StringIO(r.content.decode("utf-8-sig"))))
+
+
+def test_planilha_em_lotes_sem_limite(
+    db: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Sem o teto de 3.000: a planilha traz todos da busca que têm celular,
-    lidos em lotes, na mesma ordem da tela."""
+    """Sem limite, a busca inteira sai em lotes, na mesma ordem da tela."""
     monkeypatch.setattr(repo, "LOTE_PLANILHA", 7)
-    f = repo.Filtros(uf="PR", celular=True)
-    _, total = repo.buscar(db, f)
-    lotes = list(repo.planilha_em_lotes(db, repo.Filtros(uf="PR", celular=False)))
+    _, total = repo.buscar(db, repo.Filtros(celular=False))
+    lotes = list(
+        repo.planilha_em_lotes(
+            db, repo.Filtros(celular=False), limite=None, so_celular=False
+        )
+    )
     linhas = [r for lote in lotes for r in lote]
     assert len(linhas) == total
     assert all(len(lote) <= 7 for lote in lotes)
-    assert all(r["whatsapp"] and r["uf"] == "PR" for r in linhas)
     notas_ = [r["nota"] for r in linhas]
     assert notas_ == sorted(notas_, reverse=True)
+    com_celular = [
+        r
+        for lote in repo.planilha_em_lotes(db, repo.Filtros(celular=False), limite=None)
+        for r in lote
+    ]
+    _, total_cel = repo.buscar(db, repo.Filtros(celular=True))
+    assert len(com_celular) == total_cel
+    assert all(r["whatsapp"] for r in com_celular)
 
-    r = client.post(
-        f"{settings.API_V1_STR}/leads/planilha",
-        headers=superuser_token_headers,
-        json={"filtros": {"uf": "PR", "celular": False}, "pular_disparo": False},
-    )
-    assert r.status_code == 200
-    corpo = r.content.decode("utf-8-sig").strip().splitlines()
-    assert corpo[0].startswith("nome_empresa,telefone")
-    assert len(corpo) - 1 == total
+
+def test_planilha_completa_so_com_permissao(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+) -> None:
+    url = f"{settings.API_V1_STR}/leads/planilha"
+    pedido = {"filtros": {"celular": False}, "pular_disparo": False}
+    _, total = repo.buscar(db, repo.Filtros(celular=False))
+    _, total_cel = repo.buscar(db, repo.Filtros(celular=True))
+
+    # sem a permissão: até 3.000 e só quem tem celular, nas colunas de sempre
+    normal = _csv(client.post(url, headers=superuser_token_headers, json=pedido))
+    assert normal[0][-1] == "nota"
+    assert len(normal) - 1 == min(total_cel, repo.LIMITE_PLANILHA)
+    assert all(linha[1] for linha in normal[1:])
+
+    eu = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
+    eu.exporta_tudo = True
+    db.add(eu)
+    db.commit()
+    try:
+        tudo = _csv(client.post(url, headers=superuser_token_headers, json=pedido))
+        assert tudo[0][-6:] == [
+            "telefone1",
+            "telefone2",
+            "razao_social",
+            "cidade",
+            "uf",
+            "porte",
+        ]
+        assert len(tudo) - 1 == total
+        # quem não tem celular vai sem o telefone do disparo, mas com o fixo
+        assert sum(1 for linha in tudo[1:] if linha[1]) == total_cel
+    finally:
+        eu.exporta_tudo = False
+        db.add(eu)
+        db.commit()

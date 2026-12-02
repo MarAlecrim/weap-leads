@@ -628,10 +628,15 @@ COLUNAS_PLANILHA = [
 ]
 
 
-def _linha_planilha(r: dict[str, Any]) -> list[Any]:
-    return [
+# a planilha completa leva também quem não tem celular: estas colunas vão no fim,
+# para não mexer na ordem das colunas que o disparo lê
+COLUNAS_COMPLETA = ["telefone1", "telefone2", "razao_social", "cidade", "uf", "porte"]
+
+
+def _linha_planilha(r: dict[str, Any], completa: bool = False) -> list[Any]:
+    linha = [
         r["nome"],
-        f"55{r['whatsapp']}@s.whatsapp.net",
+        f"55{r['whatsapp']}@s.whatsapp.net" if r["whatsapp"] else "",
         r["endereco"],
         "",
         "",
@@ -644,6 +649,9 @@ def _linha_planilha(r: dict[str, Any]) -> list[Any]:
         r["cnpj"],
         r["nota"],
     ]
+    if completa:
+        linha += [r[c] for c in COLUNAS_COMPLETA]
+    return linha
 
 
 def _ler_arquivo(arq: Any) -> Iterator[bytes]:
@@ -659,25 +667,35 @@ def _ler_arquivo(arq: Any) -> Iterator[bytes]:
 def planilha(
     session: SessionDep, u: CurrentUser, pedido: PlanilhaPedido
 ) -> StreamingResponse:
-    """CSV no mesmo formato da planilha do disparo (só quem tem celular), com
-    toda a busca, sem limite de linhas. Cada lead da planilha gasta 1 crédito da conta.
+    """CSV no mesmo formato da planilha do disparo. Cada lead da planilha gasta 1
+    crédito da conta. Normal: até 3.000, só quem tem celular. Usuário com exporta_tudo
+    (liberado pelo administrador da WEAP): a busca inteira, sem limite, e também quem
+    não tem celular (a não ser que a busca peça "Tem celular"), com colunas a mais.
     O CSV vai sendo escrito num arquivo temporário (a memória não cresce com a busca);
     os créditos só são conferidos e gastos depois de saber quantos leads saíram."""
     f = _filtros_do_pedido(pedido)
+    completa = u.exporta_tudo
     pular = pedido.pular_disparo or u.conta_id != CONTA_WEAP
     arq = tempfile.SpooledTemporaryFile(max_size=8 * 1024 * 1024, mode="w+b")
     try:
         txt = io.TextIOWrapper(arq, encoding="utf-8", newline="", write_through=True)
         txt.write("\ufeff")  # acentos certos no Excel e no Google Planilhas
         w = csv.writer(txt)
-        w.writerow(COLUNAS_PLANILHA)
+        w.writerow(COLUNAS_PLANILHA + (COLUNAS_COMPLETA if completa else []))
         n = 0
-        for lote in repo.planilha_em_lotes(session, f, pedido.cnpjs or None):
+        lotes = repo.planilha_em_lotes(
+            session,
+            f,
+            pedido.cnpjs or None,
+            limite=None if completa else repo.LIMITE_PLANILHA,
+            so_celular=not completa,
+        )
+        for lote in lotes:
             for r in lote:
                 # cliente nunca leva quem já está no disparo ou pediu para não receber mensagem
-                if not r["whatsapp"] or (pular and r["no_disparo"]):
+                if (not completa and not r["whatsapp"]) or (pular and r["no_disparo"]):
                     continue
-                w.writerow(_linha_planilha(r))
+                w.writerow(_linha_planilha(r, completa))
                 n += 1
         txt.flush()
         txt.detach()

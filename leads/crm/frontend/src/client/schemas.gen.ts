@@ -2619,6 +2619,11 @@ export const UserCreateSchema = {
             type: 'array',
             title: 'Numeros'
         },
+        exporta_tudo: {
+            type: 'boolean',
+            title: 'Exporta Tudo',
+            default: false
+        },
         password: {
             type: 'string',
             maxLength: 128,
@@ -2684,6 +2689,11 @@ export const UserPublicSchema = {
             },
             type: 'array',
             title: 'Numeros'
+        },
+        exporta_tudo: {
+            type: 'boolean',
+            title: 'Exporta Tudo',
+            default: false
         },
         id: {
             type: 'string',
@@ -2807,6 +2817,17 @@ export const UserUpdateSchema = {
                 }
             ],
             title: 'Numeros'
+        },
+        exporta_tudo: {
+            anyOf: [
+                {
+                    type: 'boolean'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Exporta Tudo'
         },
         password: {
             anyOf: [

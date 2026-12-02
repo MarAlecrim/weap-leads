@@ -100,6 +100,31 @@ export function PerfilCampos<T extends FieldValues>({
           </FormItem>
         )}
       />
+      {weap && (
+        <FormField
+          control={control}
+          name={"exporta_tudo" as Path<T>}
+          render={({ field }) => (
+            <FormItem>
+              <label
+                className="flex items-center gap-2 text-sm font-medium"
+                htmlFor="exporta-tudo"
+              >
+                <Checkbox
+                  id="exporta-tudo"
+                  checked={field.value === true}
+                  onCheckedChange={(v) => field.onChange(v === true)}
+                />
+                Pode baixar a planilha da busca inteira
+              </label>
+              <p className="text-muted-foreground text-xs">
+                Sem o limite de 3.000 e também com as empresas sem celular. Só o
+                administrador da WEAP vê esta opção.
+              </p>
+            </FormItem>
+          )}
+        />
+      )}
       {outraConta ? (
         <p className="text-muted-foreground text-xs">
           Os números de WhatsApp deste usuário são escolhidos pelo administrador
