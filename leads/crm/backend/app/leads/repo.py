@@ -6,7 +6,8 @@ escolhida (view receita.perfil_oferta, montada a partir de receita.clientes_weap
 
 import logging
 import re
-from dataclasses import dataclass, field
+from collections.abc import Iterator
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from typing import Any
 
@@ -20,7 +21,8 @@ from app.leads import notas, texto
 
 log = logging.getLogger(__name__)
 
-LIMITE_PLANILHA = 3000
+LIMITE_PLANILHA = 3000  # mandar para o disparo; a planilha não tem limite
+LOTE_PLANILHA = 5000  # linhas lidas do banco por vez na planilha
 POR_PAGINA = 50
 
 # Pesos da nota. Somam 100.
@@ -705,6 +707,28 @@ def para_planilha(
     sql, _ = _consulta(s, f, w, f"LIMIT {LIMITE_PLANILHA}")
     rs = s.execute(text(sql), p).mappings()
     return _marca([dict(r) for r in rs])
+
+
+def planilha_em_lotes(
+    s: Session, f: Filtros, cnpjs: list[str] | None = None
+) -> Iterator[list[dict[str, Any]]]:
+    """A busca inteira, sem limite, em lotes: lê com cursor no servidor para não
+    carregar centenas de milhares de empresas na memória. A planilha só leva quem
+    tem celular, então o filtro de celular já vai na consulta."""
+    f = replace(_so_cnpj(f), celular=True)
+    w, p = _where(f, s)
+    p |= _params_base(f, s)
+    if cnpjs:
+        w += " AND e.cnpj = ANY(:cnpjs)"
+        p["cnpjs"] = [c.upper() for c in cnpjs]
+    sql, _ = _consulta(s, f, w, "")
+    rs = s.execute(
+        text(sql),
+        p,
+        execution_options={"stream_results": True, "yield_per": LOTE_PLANILHA},
+    ).mappings()
+    for lote in rs.partitions(LOTE_PLANILHA):
+        yield _marca([dict(r) for r in lote])
 
 
 def ficha(s: Session, cnpj: str, oferta: str = "geral") -> dict[str, Any] | None:

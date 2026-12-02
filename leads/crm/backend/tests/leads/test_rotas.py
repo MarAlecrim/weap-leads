@@ -198,3 +198,33 @@ def test_busca_por_cnae(
         _busca(client, h, cnae=outro)["count"] if outro != c else 0
     )
     assert _busca(client, h, cnae="123")["count"] == 0
+
+
+def test_planilha_leva_a_busca_inteira(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Sem o teto de 3.000: a planilha traz todos da busca que têm celular,
+    lidos em lotes, na mesma ordem da tela."""
+    monkeypatch.setattr(repo, "LOTE_PLANILHA", 7)
+    f = repo.Filtros(uf="PR", celular=True)
+    _, total = repo.buscar(db, f)
+    lotes = list(repo.planilha_em_lotes(db, repo.Filtros(uf="PR", celular=False)))
+    linhas = [r for lote in lotes for r in lote]
+    assert len(linhas) == total
+    assert all(len(lote) <= 7 for lote in lotes)
+    assert all(r["whatsapp"] and r["uf"] == "PR" for r in linhas)
+    notas_ = [r["nota"] for r in linhas]
+    assert notas_ == sorted(notas_, reverse=True)
+
+    r = client.post(
+        f"{settings.API_V1_STR}/leads/planilha",
+        headers=superuser_token_headers,
+        json={"filtros": {"uf": "PR", "celular": False}, "pular_disparo": False},
+    )
+    assert r.status_code == 200
+    corpo = r.content.decode("utf-8-sig").strip().splitlines()
+    assert corpo[0].startswith("nome_empresa,telefone")
+    assert len(corpo) - 1 == total

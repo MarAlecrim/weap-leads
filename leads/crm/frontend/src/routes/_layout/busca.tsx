@@ -248,7 +248,8 @@ function Busca() {
             disabled={!total || baixando}
             onClick={() => baixar(false)}
           >
-            <Download /> Planilha de todos (até 3.000)
+            <Download />{" "}
+            {baixando ? "Gerando a planilha…" : "Planilha de todos"}
           </Button>
           <MandarDisparo
             filtros={filtros ?? filtrosPadrao}

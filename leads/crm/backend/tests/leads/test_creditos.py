@@ -89,7 +89,9 @@ def test_planilha_gasta_creditos(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     c, h = conta["conta"], conta["h"]
-    monkeypatch.setattr(repo, "para_planilha", lambda s, f, cnpjs: _linhas(8))
+    monkeypatch.setattr(
+        repo, "planilha_em_lotes", lambda s, f, cnpjs: iter([_linhas(5), _linhas(3)])
+    )
     r = client.post(f"{API}/leads/planilha", headers=h, json={"filtros": {"uf": "PR"}})
     assert r.status_code == 200
     assert creditos.usados(db, c.id) == 8
@@ -107,7 +109,9 @@ def test_weap_nao_tem_limite(
     superuser_token_headers: dict[str, str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(repo, "para_planilha", lambda s, f, cnpjs: _linhas(50))
+    monkeypatch.setattr(
+        repo, "planilha_em_lotes", lambda s, f, cnpjs: iter([_linhas(50)])
+    )
     r = client.post(
         f"{API}/leads/planilha", headers=superuser_token_headers, json={"filtros": {}}
     )
