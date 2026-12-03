@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Send } from "lucide-react"
 import { useState } from "react"
-
 import { LeadsService, type Numero } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -16,6 +15,7 @@ import {
 import { Label } from "@/components/ui/label"
 import useCustomToast from "@/hooks/useCustomToast"
 import { type FiltrosBusca, filtrosDoPedido } from "./api"
+import { avisaSemCreditos, eSemCreditos } from "./Creditos"
 
 const numero = new Intl.NumberFormat("pt-BR")
 
@@ -74,6 +74,12 @@ export function MandarDisparo({ filtros, marcados, total, onFeito }: Props) {
       qc.invalidateQueries({ queryKey: ["fila"] })
     },
     onError: (e: unknown) => {
+      const sem = eSemCreditos(e)
+      if (sem) {
+        setAberto(false)
+        avisaSemCreditos(sem)
+        return
+      }
       const detalhe = (e as { body?: { detail?: string } })?.body?.detail
       showErrorToast(detalhe || "Não foi possível mandar para o disparo.")
     },

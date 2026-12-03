@@ -110,10 +110,13 @@ export async function baixarPlanilha(
   })
   if (!r.ok) {
     const d = await r.json().catch(() => null)
-    throw new Error(
-      typeof d?.detail === "string"
-        ? d.detail
-        : `Erro ${r.status} ao gerar a planilha`,
+    throw Object.assign(
+      new Error(
+        typeof d?.detail === "string"
+          ? d.detail
+          : `Erro ${r.status} ao gerar a planilha`,
+      ),
+      { status: r.status },
     )
   }
   const nome =

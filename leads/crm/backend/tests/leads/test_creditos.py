@@ -1,4 +1,4 @@
-"""Créditos de leads, telefone mascarado, termos de uso e lista de descadastro."""
+"""Créditos de leads, telefone e e-mail borrados, termos de uso e lista de descadastro."""
 
 import os
 from collections.abc import Generator
@@ -21,18 +21,24 @@ API = settings.API_V1_STR
 URL = os.environ.get("AGENTE_DB_URL_TESTE", "")
 
 
-def test_mascara() -> None:
-    assert creditos.mascara("(41) 99134-8881") == "(41) 9****-**81"
-    assert creditos.mascara("5541991348881") == "(41) 9****-**81"
-    assert creditos.mascara("41 3333-4444") == "(41) 3***-**44"
-    assert creditos.mascara("") == ""
-    lead = {"telefone1": "(41) 99134-8881", "telefone2": "", "whatsapp": "41991348881"}
-    assert creditos.esconde_telefones(1, lead) == lead
-    assert creditos.esconde_telefones(2, lead) == {
-        "telefone1": "(41) 9****-**81",
-        "telefone2": "",
-        "whatsapp": "(41) 9****-**81",
+def test_contatos_borrados_para_cliente() -> None:
+    lead = {
+        "telefone1": "(41) 99134-8881",
+        "telefone2": "(41) 3333-4444",
+        "whatsapp": "41991348881",
+        "email": "joao@silva.com.br",
     }
+    assert creditos.esconde_contatos(1, lead) == lead
+    # o número e o e-mail de verdade não saem do servidor; só o DDD fica
+    assert creditos.esconde_contatos(2, lead) == {
+        "telefone1": "(41) 90000-0000",
+        "telefone2": "(41) 3000-0000",
+        "whatsapp": "41900000000",
+        "email": "contato@empresa.com.br",
+        "oculto": True,
+    }
+    sem = {"telefone1": "", "telefone2": "", "whatsapp": "", "email": ""}
+    assert creditos.esconde_contatos(2, sem) == sem | {"oculto": True}
 
 
 def test_inicio_do_mes_no_horario_de_brasilia() -> None:

@@ -1381,6 +1381,11 @@ export const LeadSchema = {
             type: 'string',
             title: 'Email'
         },
+        oculto: {
+            type: 'boolean',
+            title: 'Oculto',
+            default: false
+        },
         decisor: {
             type: 'string',
             title: 'Decisor'
@@ -1500,6 +1505,11 @@ export const LeadFichaSchema = {
         email: {
             type: 'string',
             title: 'Email'
+        },
+        oculto: {
+            type: 'boolean',
+            title: 'Oculto',
+            default: false
         },
         decisor: {
             type: 'string',

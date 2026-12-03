@@ -128,6 +128,8 @@ def main() -> None:
             n["parameters"]["workflowId"]["value"] = sub_id
     principal_id = grava(principal, existentes, backup)
     if "--ligar" in sys.argv:
+        # o n8n só liga o principal com o sub-workflow publicado (ligado)
+        api("POST", f"/workflows/{sub_id}/activate")
         api("POST", f"/workflows/{principal_id}/activate")
     agente(backup)
     print(f"ok: sub-workflow {sub_id}, principal {principal_id}"

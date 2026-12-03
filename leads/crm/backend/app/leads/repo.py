@@ -82,6 +82,9 @@ class Filtros:
     )
     cnae: list[str] = field(default_factory=list)  # códigos de 7 dígitos
     cnae_em: str = "principal"  # principal | secundario | ambos
+    # (incluir, excluir) dos números cujo disparo conta como "no disparo" (contas.fila).
+    # None = de todos os números.
+    disparo_de: tuple[list[str] | None, list[str] | None] | None = None
 
 
 CNAE_EM = ("principal", "secundario", "ambos")
@@ -93,7 +96,9 @@ def so_digitos(v: str) -> str:
 
 def _so_cnpj(f: Filtros) -> Filtros:
     """Com CNPJ, os outros filtros saem: a ideia é achar aquela empresa."""
-    return Filtros(oferta=f.oferta, cnpj=f.cnpj, celular=False) if f.cnpj else f
+    if not f.cnpj:
+        return f
+    return Filtros(oferta=f.oferta, cnpj=f.cnpj, celular=False, disparo_de=f.disparo_de)
 
 
 CELULAR = "(receita.celular(e.telefone1) OR receita.celular(e.telefone2))"
@@ -333,30 +338,50 @@ def _engine_agente() -> Engine | None:
     )
 
 
-def chaves_no_disparo(chaves: set[str]) -> set[str]:
+def chaves_no_disparo(
+    chaves: set[str],
+    disparo_de: tuple[list[str] | None, list[str] | None] | None = None,
+) -> set[str]:
     """Quais telefones já estão no banco do agente (weap_sdr): contatados ou na fila do disparo.
-    Sem conexão, devolve vazio."""
+    `disparo_de` (incluir, excluir): só o disparo desses números conta (a conta não vê o
+    disparo das outras). O descadastro vale para todos. Sem conexão, devolve vazio."""
     eng = _engine_agente()
     if not eng or not chaves:
         return set()
+    incluir, excluir = disparo_de or (None, None)
     try:
         with eng.connect() as c:
-            k = {"k": list(chaves)}
+            k: dict[str, Any] = {"k": list(chaves)}
+            lista = incluir if incluir is not None else excluir
+            onde_lead = "TRUE"
+            if lista is not None:
+                cond = "coalesce(instancia = ANY(:fi), false)"
+                onde_lead = cond if incluir is not None else f"NOT {cond}"
             achou = {
                 r[0]
                 for r in c.execute(
-                    text("SELECT chave FROM sdr_leads WHERE chave = ANY(:k)"), k
+                    text(
+                        f"SELECT chave FROM sdr_leads WHERE chave = ANY(:k) AND {onde_lead}"
+                    ),
+                    k | ({"fi": lista} if lista is not None else {}),
                 )
             }
             for tabela in ("sdr_fila", "sdr_descadastro"):
                 if c.execute(
                     text("SELECT to_regclass(:t) IS NOT NULL"), {"t": tabela}
                 ).scalar():
+                    onde, params = (
+                        filtro_fila(c, incluir, excluir)
+                        if tabela == "sdr_fila"
+                        else ("TRUE", {})
+                    )
                     achou |= {
                         r[0]
                         for r in c.execute(
-                            text(f"SELECT chave FROM {tabela} WHERE chave = ANY(:k)"),
-                            k,
+                            text(
+                                f"SELECT chave FROM {tabela} WHERE chave = ANY(:k) AND {onde}"
+                            ),
+                            k | params,
                         )
                     }
             return achou
@@ -655,14 +680,17 @@ def resumo_fila(
         return None
 
 
-def _marca(linhas: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _marca(
+    linhas: list[dict[str, Any]],
+    disparo_de: tuple[list[str] | None, list[str] | None] | None = None,
+) -> list[dict[str, Any]]:
     chaves = {
         k
         for r in linhas
         for k in (texto.chave(r["telefone1"]), texto.chave(r["telefone2"]))
         if k
     }
-    no = chaves_no_disparo(chaves)
+    no = chaves_no_disparo(chaves, disparo_de)
     return [_linha(r, no) for r in linhas]
 
 
@@ -732,7 +760,7 @@ def buscar(s: Session, f: Filtros, pagina: int = 1) -> tuple[list[dict[str, Any]
         "off": (max(pagina, 1) - 1) * POR_PAGINA,
     }
     rs = s.execute(text(sql), p).mappings()
-    linhas = _marca([dict(r) for r in rs])
+    linhas = _marca([dict(r) for r in rs], f.disparo_de)
     if f.esconder_disparo:
         linhas = [r for r in linhas if not r["no_disparo"]][:POR_PAGINA]
     return linhas, total
@@ -749,7 +777,7 @@ def para_planilha(
         p["cnpjs"] = [c.upper() for c in cnpjs]
     sql, _ = _consulta(s, f, w, f"LIMIT {LIMITE_PLANILHA}")
     rs = s.execute(text(sql), p).mappings()
-    return _marca([dict(r) for r in rs])
+    return _marca([dict(r) for r in rs], f.disparo_de)
 
 
 def planilha_em_lotes(
@@ -778,15 +806,20 @@ def planilha_em_lotes(
         execution_options={"stream_results": True, "yield_per": LOTE_PLANILHA},
     ).mappings()
     for lote in rs.partitions(LOTE_PLANILHA):
-        yield _marca([dict(r) for r in lote])
+        yield _marca([dict(r) for r in lote], f.disparo_de)
 
 
-def ficha(s: Session, cnpj: str, oferta: str = "geral") -> dict[str, Any] | None:
+def ficha(
+    s: Session,
+    cnpj: str,
+    oferta: str = "geral",
+    disparo_de: tuple[list[str] | None, list[str] | None] | None = None,
+) -> dict[str, Any] | None:
     p = _params_base(Filtros(oferta=oferta), s) | {"cnpj": cnpj.upper()}
     r = s.execute(text(f"{SELECT} WHERE e.cnpj = :cnpj"), p).mappings().first()
     if not r:
         return None
-    lead = _marca([dict(r)])[0]
+    lead = _marca([dict(r)], disparo_de)[0]
     socios = s.execute(
         text(
             """SELECT s.nome, s.tipo, s.data_entrada, s.faixa_etaria,

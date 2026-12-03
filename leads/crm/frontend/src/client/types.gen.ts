@@ -264,6 +264,7 @@ export type Lead = {
     telefone2: string;
     whatsapp: string;
     email: string;
+    oculto?: boolean;
     decisor: string;
     n_socios: number;
     nota: number;
@@ -289,6 +290,7 @@ export type LeadFicha = {
     telefone2: string;
     whatsapp: string;
     email: string;
+    oculto?: boolean;
     decisor: string;
     n_socios: number;
     nota: number;
