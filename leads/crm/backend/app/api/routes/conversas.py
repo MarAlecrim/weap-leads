@@ -16,7 +16,7 @@ from app.api.deps import CurrentUser, SessionDep
 from app.api.routes.funil import _nomes, _numero, _visiveis, ve_tudo
 from app.funil import etapas, sincronia
 from app.leads import whatsapp
-from app.models import Negocio
+from app.models import CONTA_WEAP, Negocio
 
 router = APIRouter(prefix="/conversas", tags=["conversas"])
 
@@ -54,7 +54,9 @@ def conversas(
     último e a IA não vai responder (pausada ou parada há 15 min). O vendedor só vê os números dele."""
     sincronia.sincronizar(session)
     stmt = _visiveis(select(Negocio), u)
-    filtrar = not ve_tudo(u)
+    # conta de cliente sempre filtra pelos cards dela: sem isso o limite de conversas pegaria as
+    # mais recentes de todas as contas e as do cliente podiam sumir da lista
+    filtrar = not ve_tudo(u) or u.conta_id != CONTA_WEAP
     if busca.strip():
         b = busca.strip()
         digitos = re.sub(r"\D", "", b)
