@@ -63,6 +63,7 @@ def test_mandar_para_fila_sem_repetir(agente) -> None:
             ],
             "teste",
         )
+        assert r.pop("cnpjs") == ["00000000000191"] * 2
         assert r == {"adicionados": 2, "ja_no_disparo": 1, "sem_whatsapp": 1}
         # de novo: os dois já estão na fila e passam a contar como "no disparo"
         assert repo.chaves_no_disparo({"554399990001", "554399990002"}) == {

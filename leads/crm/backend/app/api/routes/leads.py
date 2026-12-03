@@ -368,8 +368,12 @@ def buscar(
     )
     f = replace(f, disparo_de=contas.fila(session, u.conta_id))
     linhas, total = repo.buscar(session, f, pagina)
+    pagos = creditos.liberados(session, u.conta_id, [r["cnpj"] for r in linhas])
     return LeadsPagina(
-        data=[Lead(**creditos.esconde_contatos(u.conta_id, r)) for r in linhas],
+        data=[
+            Lead(**creditos.esconde_contatos(u.conta_id, r, r["cnpj"] in pagos))
+            for r in linhas
+        ],
         count=total,
         pagina=pagina,
         por_pagina=repo.POR_PAGINA,
@@ -602,7 +606,8 @@ def ficha(session: SessionDep, u: CurrentUser, cnpj: str, oferta: str = "geral")
     )
     if not r:
         raise HTTPException(status_code=404, detail="Empresa não encontrada")
-    return LeadFicha(**creditos.esconde_contatos(u.conta_id, r))
+    pago = bool(creditos.liberados(session, u.conta_id, [r["cnpj"]]))
+    return LeadFicha(**creditos.esconde_contatos(u.conta_id, r, pago))
 
 
 def _instancias_da_conta(
@@ -633,14 +638,14 @@ def mandar_para_disparo(
     Só com números da conta; o cliente sem escolha manda para todos os números ligados dele."""
     instancias = _instancias_da_conta(session, u.conta_id, pedido.instancias)
     linhas = _linhas_do_pedido(session, u, pedido)
+    candidatos = [r["cnpj"] for r in linhas if r["whatsapp"] and not r["no_disparo"]]
     creditos.confere(
-        session,
-        u.conta_id,
-        sum(1 for r in linhas if r["whatsapp"] and not r["no_disparo"]),
+        session, u.conta_id, len(creditos.a_pagar(session, u.conta_id, candidatos))
     )
     try:
         res = repo.mandar_para_fila(linhas, u.email, instancias)
-        creditos.gasta(session, u, "disparo", res["adicionados"], _registro(pedido))
+        cnpjs = res.pop("cnpjs")
+        creditos.cobra(session, u, "disparo", cnpjs, _registro(pedido))
         return FilaResultado(**res)
     except repo.SemBancoDoAgente:
         raise HTTPException(
@@ -727,7 +732,7 @@ def planilha(
         arq.write("\ufeff")  # acentos certos no Excel e no Google Planilhas
         w = csv.writer(arq)
         w.writerow(COLUNAS_PLANILHA + (COLUNAS_COMPLETA if completa else []))
-        n = 0
+        cnpjs: list[str] = []
         lotes = repo.planilha_em_lotes(
             session,
             f,
@@ -741,10 +746,9 @@ def planilha(
                 if (not completa and not r["whatsapp"]) or (pular and r["no_disparo"]):
                     continue
                 w.writerow(_linha_planilha(r, completa))
-                n += 1
+                cnpjs.append(r["cnpj"])
         arq.flush()
-        creditos.confere(session, u.conta_id, n)
-        creditos.gasta(session, u, "planilha", n, _registro(pedido))
+        creditos.cobra(session, u, "planilha", cnpjs, _registro(pedido))
     except BaseException:
         arq.close()
         raise

@@ -158,6 +158,12 @@ function Busca() {
     setMarcados([])
   }
 
+  // marcados valem só para a página que está na tela: trocar de página desmarca
+  const irPara = (p: number) => {
+    setPagina(p)
+    setMarcados([])
+  }
+
   const marcar = (cnpj: string, v: boolean) =>
     setMarcados((m) => (v ? [...m, cnpj] : m.filter((x) => x !== cnpj)))
 
@@ -468,7 +474,7 @@ function Busca() {
           variant="outline"
           size="sm"
           disabled={pagina <= 1}
-          onClick={() => setPagina((p) => p - 1)}
+          onClick={() => irPara(pagina - 1)}
         >
           Anterior
         </Button>
@@ -476,7 +482,7 @@ function Busca() {
           variant="outline"
           size="sm"
           disabled={pagina >= paginas}
-          onClick={() => setPagina((p) => p + 1)}
+          onClick={() => irPara(pagina + 1)}
         >
           Próxima
         </Button>

@@ -1,9 +1,9 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 from pydantic import EmailStr
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Uuid
+from sqlalchemy import Column, Date, DateTime, ForeignKey, Integer, String, Uuid, func
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlmodel import Field, SQLModel
 
@@ -209,6 +209,31 @@ class Consumo(SQLModel, table=True):
     criado_em: datetime = Field(
         default_factory=get_datetime_utc,
         sa_column=Column(DateTime(timezone=True), nullable=False, index=True),
+    )
+
+
+class Liberado(SQLModel, table=True):
+    """Lead que a conta já pagou neste mês: baixar de novo ou mandar ao disparo não gasta outro
+    crédito, e a tela mostra o contato sem borrar."""
+
+    __tablename__ = "crm_liberado"
+
+    conta_id: int = Field(
+        sa_column=Column(
+            Integer,
+            ForeignKey("crm_conta.id", ondelete="CASCADE"),
+            primary_key=True,
+        )
+    )
+    mes: date = Field(
+        sa_column=Column(Date, primary_key=True)
+    )  # 1º dia do mês (Brasília)
+    cnpj: str = Field(sa_column=Column(String(14), primary_key=True))
+    criado_em: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(
+            DateTime(timezone=True), nullable=False, server_default=func.now()
+        ),
     )
 
 
