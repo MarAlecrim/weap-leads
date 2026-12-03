@@ -8,8 +8,41 @@ import { Label } from "@/components/ui/label"
 import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 
-/** Markdown simples dos termos: títulos (#, ##), listas (-) e parágrafos. */
-function Texto({ texto }: { texto: string }) {
+/** Links no texto: [texto](/caminho) vira link que abre em outra aba. */
+function ComLinks({ texto }: { texto: string }) {
+  const partes = texto.split(/(\[[^\]]+\]\([^)]+\))/g)
+  return (
+    <>
+      {partes.map((p, i) => {
+        const m = p.match(/^\[([^\]]+)\]\(([^)]+)\)$/)
+        if (!m)
+          return p
+            .split(/(\*\*[^*]+\*\*)/g)
+            .map((q, j) =>
+              q.startsWith("**") && q.endsWith("**") ? (
+                <strong key={`${i}-${j}`}>{q.slice(2, -2)}</strong>
+              ) : (
+                q
+              ),
+            )
+        return (
+          <a
+            key={i}
+            href={m[2]}
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-4"
+          >
+            {m[1]}
+          </a>
+        )
+      })}
+    </>
+  )
+}
+
+/** Markdown simples dos termos: títulos (#, ##), listas (-), parágrafos, links e negrito. */
+export function TextoLegal({ texto }: { texto: string }) {
   const blocos = texto.trim().split(/\n\s*\n/)
   return (
     <div className="grid gap-3 text-sm leading-relaxed">
@@ -30,11 +63,17 @@ function Texto({ texto }: { texto: string }) {
           return (
             <ul key={b} className="list-disc space-y-1 pl-5">
               {b.split("\n").map((l) => (
-                <li key={l}>{l.replace(/^- /, "")}</li>
+                <li key={l}>
+                  <ComLinks texto={l.replace(/^- /, "")} />
+                </li>
               ))}
             </ul>
           )
-        return <p key={b}>{b}</p>
+        return (
+          <p key={b}>
+            <ComLinks texto={b} />
+          </p>
+        )
       })}
     </div>
   )
@@ -59,7 +98,7 @@ export function AceitarTermos() {
   return (
     <div className="mx-auto grid max-w-3xl gap-6">
       <div className="max-h-[60vh] overflow-y-auto rounded-lg border p-5">
-        {data ? <Texto texto={data.texto} /> : "Carregando…"}
+        {data ? <TextoLegal texto={data.texto} /> : "Carregando…"}
       </div>
       <div className="flex items-start gap-2">
         <Checkbox

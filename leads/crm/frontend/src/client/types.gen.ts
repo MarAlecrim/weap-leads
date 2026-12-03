@@ -611,6 +611,8 @@ export type ContasMinhaResponse = (MinhaConta);
 
 export type ContasLerTermosResponse = (Termos);
 
+export type ContasLerPrivacidadeResponse = (Termos);
+
 export type ContasAceitarTermosData = {
     versao: string;
 };
