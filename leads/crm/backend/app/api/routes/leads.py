@@ -633,14 +633,25 @@ def mandar_para_disparo(
     Só com números da conta; o cliente sem escolha manda para todos os números ligados dele."""
     instancias = _instancias_da_conta(session, u.conta_id, pedido.instancias)
     linhas = _linhas_do_pedido(session, u, pedido)
-    creditos.confere(
+    # lead já cobrado neste mês (na planilha ou num disparo) não gasta de novo
+    cobrar = creditos.a_cobrar(
         session,
         u.conta_id,
-        sum(1 for r in linhas if r["whatsapp"] and not r["no_disparo"]),
+        (r["cnpj"] for r in linhas if r["whatsapp"] and not r["no_disparo"]),
     )
+    creditos.confere(session, u.conta_id, len(cobrar))
     try:
         res = repo.mandar_para_fila(linhas, u.email, instancias)
-        creditos.gasta(session, u, "disparo", res["adicionados"], _registro(pedido))
+        entraram = set(res.pop("cnpjs"))
+        gastos = [c for c in cobrar if c in entraram]
+        creditos.gasta(
+            session,
+            u,
+            "disparo",
+            len(gastos),
+            _registro(pedido) | {"leads": res["adicionados"]},
+            gastos,
+        )
         return FilaResultado(**res)
     except repo.SemBancoDoAgente:
         raise HTTPException(
@@ -717,6 +728,11 @@ def planilha(
     não tem celular (a não ser que a busca peça "Tem celular"), com colunas a mais.
     O CSV vai sendo escrito num arquivo temporário (a memória não cresce com a busca);
     os créditos só são conferidos e gastos depois de saber quantos leads saíram."""
+    if u.conta_id != CONTA_WEAP and not pedido.cnpjs:
+        # conta de cliente só baixa os leads que marcou na tela
+        raise HTTPException(
+            status_code=422, detail="Marque os leads que quer baixar na planilha."
+        )
     f = _filtros_do_pedido(session, u, pedido)
     completa = u.exporta_tudo
     pular = pedido.pular_disparo or u.conta_id != CONTA_WEAP
@@ -728,6 +744,9 @@ def planilha(
         w = csv.writer(arq)
         w.writerow(COLUNAS_PLANILHA + (COLUNAS_COMPLETA if completa else []))
         n = 0
+        # conta com limite guarda quem saiu, para não cobrar de novo o mesmo lead no mês
+        guardar = creditos.limitada(session, u.conta_id)
+        cnpjs: list[str] = []
         lotes = repo.planilha_em_lotes(
             session,
             f,
@@ -742,9 +761,20 @@ def planilha(
                     continue
                 w.writerow(_linha_planilha(r, completa))
                 n += 1
+                if guardar:
+                    cnpjs.append(r["cnpj"])
         arq.flush()
-        creditos.confere(session, u.conta_id, n)
-        creditos.gasta(session, u, "planilha", n, _registro(pedido))
+        cobrar = creditos.a_cobrar(session, u.conta_id, cnpjs) if guardar else None
+        gastar = n if cobrar is None else len(cobrar)
+        creditos.confere(session, u.conta_id, gastar)
+        creditos.gasta(
+            session,
+            u,
+            "planilha",
+            gastar,
+            _registro(pedido) | {"leads": n},
+            cobrar,
+        )
     except BaseException:
         arq.close()
         raise

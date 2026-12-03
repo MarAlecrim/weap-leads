@@ -212,6 +212,25 @@ class Consumo(SQLModel, table=True):
     )
 
 
+class ConsumoLead(SQLModel, table=True):
+    """Cada lead (CNPJ) já cobrado da conta: no mesmo mês o mesmo lead não gasta crédito de novo
+    (baixar a planilha duas vezes, ou baixar e depois mandar ao disparo)."""
+
+    __tablename__ = "crm_consumo_lead"
+
+    id: int | None = Field(default=None, primary_key=True)
+    conta_id: int = Field(
+        sa_column=Column(
+            Integer, ForeignKey("crm_conta.id", ondelete="CASCADE"), nullable=False
+        )
+    )
+    cnpj: str = Field(max_length=14)
+    criado_em: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
 class Aceite(SQLModel, table=True):
     """Prova de que o usuário aceitou um documento (termos de uso, aviso do WhatsApp)."""
 

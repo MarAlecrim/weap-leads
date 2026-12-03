@@ -13,12 +13,14 @@ from sqlmodel import Session, col, delete
 from app import creditos, crud, termos
 from app.core.config import settings
 from app.leads import repo
-from app.models import Aceite, Consumo, Conta, User, UserCreate
+from app.models import Aceite, Consumo, ConsumoLead, Conta, User, UserCreate
 from tests.utils.user import user_authentication_headers
 from tests.utils.utils import random_email, random_lower_string
 
 API = settings.API_V1_STR
 URL = os.environ.get("AGENTE_DB_URL_TESTE", "")
+# a planilha do teste vem do repo de mentira; os marcados só precisam existir
+MARCADOS = {"filtros": {}, "cnpjs": ["00000000000000"]}
 
 
 def test_contatos_borrados_para_cliente() -> None:
@@ -62,6 +64,7 @@ def conta(db: Session, client: TestClient) -> Generator[dict[str, Any], None, No
     )
     h = user_authentication_headers(client=client, email=u.email, password=senha)
     yield {"conta": c, "user": u, "h": h}
+    db.execute(delete(ConsumoLead).where(col(ConsumoLead.conta_id) == c.id))
     db.execute(delete(Consumo).where(col(Consumo.conta_id) == c.id))
     db.execute(delete(Aceite).where(col(Aceite.conta_id) == c.id))
     db.execute(delete(User).where(col(User.conta_id) == c.id))
@@ -69,7 +72,7 @@ def conta(db: Session, client: TestClient) -> Generator[dict[str, Any], None, No
     db.commit()
 
 
-def _linhas(n: int) -> list[dict[str, Any]]:
+def _linhas(n: int, de: int = 0) -> list[dict[str, Any]]:
     return [
         {
             "nome": f"Empresa {i}",
@@ -84,7 +87,7 @@ def _linhas(n: int) -> list[dict[str, Any]]:
             "cidade": "Curitiba",
             "uf": "PR",
         }
-        for i in range(n)
+        for i in range(de, de + n)
     ]
 
 
@@ -98,18 +101,78 @@ def test_planilha_gasta_creditos(
     monkeypatch.setattr(
         repo,
         "planilha_em_lotes",
-        lambda s, f, cnpjs, **kw: iter([_linhas(5), _linhas(3)]),
+        lambda s, f, cnpjs, **kw: iter([_linhas(5), _linhas(3, de=5)]),
     )
+    # conta de cliente só baixa os marcados
     r = client.post(f"{API}/leads/planilha", headers=h, json={"filtros": {"uf": "PR"}})
+    assert r.status_code == 422
+    r = client.post(f"{API}/leads/planilha", headers=h, json=MARCADOS)
     assert r.status_code == 200
     assert creditos.usados(db, c.id) == 8
     minha = client.get(f"{API}/contas/minha", headers=h).json()
     assert (minha["leads_mes"], minha["usados_mes"]) == (10, 8)
-    # sobram 2: a lista de 8 não cabe mais
-    r = client.post(f"{API}/leads/planilha", headers=h, json={"filtros": {}})
+    # sobram 2: uma lista de 8 leads novos não cabe mais
+    monkeypatch.setattr(
+        repo, "planilha_em_lotes", lambda s, f, cnpjs, **kw: iter([_linhas(8, de=8)])
+    )
+    r = client.post(f"{API}/leads/planilha", headers=h, json=MARCADOS)
     assert r.status_code == 402
     assert "2 créditos" in r.json()["detail"]
     assert creditos.usados(db, c.id) == 8
+
+
+def test_mesmo_lead_nao_gasta_duas_vezes_no_mes(
+    client: TestClient,
+    db: Session,
+    conta: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    c, h = conta["conta"], conta["h"]
+    lotes = {"agora": [_linhas(6)]}
+    monkeypatch.setattr(
+        repo, "planilha_em_lotes", lambda s, f, cnpjs, **kw: iter(lotes["agora"])
+    )
+    assert (
+        client.post(f"{API}/leads/planilha", headers=h, json=MARCADOS).status_code
+        == 200
+    )
+    assert creditos.usados(db, c.id) == 6
+    # baixar os mesmos 6 de novo não gasta
+    assert (
+        client.post(f"{API}/leads/planilha", headers=h, json=MARCADOS).status_code
+        == 200
+    )
+    assert creditos.usados(db, c.id) == 6
+    # 4 repetidos e 4 novos: gasta só os 4 novos (e cabe nos 4 que sobram)
+    lotes["agora"] = [_linhas(8, de=2)]
+    assert (
+        client.post(f"{API}/leads/planilha", headers=h, json=MARCADOS).status_code
+        == 200
+    )
+    assert creditos.usados(db, c.id) == 10
+    assert creditos.a_cobrar(db, c.id, [f"{i:014d}" for i in range(12)]) == [
+        f"{i:014d}" for i in (10, 11)
+    ]
+    # mandar ao disparo quem já saiu na planilha não gasta; quem é novo gasta
+    monkeypatch.setattr(
+        "app.api.routes.leads._instancias_da_conta", lambda s, cid, esc: ["x"]
+    )
+    monkeypatch.setattr(
+        "app.api.routes.leads._linhas_do_pedido", lambda s, u, p: _linhas(10)
+    )
+    monkeypatch.setattr(
+        repo,
+        "mandar_para_fila",
+        lambda linhas, por, inst: {
+            "adicionados": len(linhas),
+            "cnpjs": [r["cnpj"] for r in linhas],
+            "ja_no_disparo": 0,
+            "sem_whatsapp": 0,
+        },
+    )
+    r = client.post(f"{API}/leads/disparo", headers=h, json={"filtros": {}})
+    assert r.status_code == 200, r.text
+    assert creditos.usados(db, c.id) == 10
 
 
 def test_so_admin_da_weap_libera_planilha_completa(

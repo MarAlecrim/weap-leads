@@ -52,6 +52,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import useAuth from "@/hooks/useAuth"
+import { CONTA_WEAP } from "@/hooks/useContas"
 import useCustomToast from "@/hooks/useCustomToast"
 
 export const Route = createFileRoute("/_layout/busca")({
@@ -158,6 +159,14 @@ function Busca() {
     setMarcados([])
   }
 
+  // trocar de página desmarca tudo: a planilha leva só o que está marcado na tela
+  const irPara = (p: number) => {
+    setPagina(p)
+    setMarcados([])
+  }
+  // conta de cliente só baixa os marcados (cada lead gasta crédito)
+  const cliente = (user?.conta_id ?? CONTA_WEAP) !== CONTA_WEAP
+
   const marcar = (cnpj: string, v: boolean) =>
     setMarcados((m) => (v ? [...m, cnpj] : m.filter((x) => x !== cnpj)))
 
@@ -252,20 +261,25 @@ function Busca() {
             disabled={!marcados.length || baixando}
             onClick={() => baixar(true)}
           >
-            <Download /> Planilha dos marcados ({marcados.length})
-          </Button>
-          <Button
-            variant="outline"
-            disabled={!total || baixando}
-            onClick={() => baixar(false)}
-          >
             <Download />{" "}
-            {baixando
+            {baixando && cliente
               ? "Gerando a planilha…"
-              : user?.exporta_tudo
-                ? "Planilha de todos"
-                : "Planilha de todos (até 3.000)"}
+              : `Planilha dos marcados (${marcados.length})`}
           </Button>
+          {!cliente && (
+            <Button
+              variant="outline"
+              disabled={!total || baixando}
+              onClick={() => baixar(false)}
+            >
+              <Download />{" "}
+              {baixando
+                ? "Gerando a planilha…"
+                : user?.exporta_tudo
+                  ? "Planilha de todos"
+                  : "Planilha de todos (até 3.000)"}
+            </Button>
+          )}
           <MandarDisparo
             filtros={filtros ?? filtrosPadrao}
             marcados={marcados}
@@ -468,7 +482,7 @@ function Busca() {
           variant="outline"
           size="sm"
           disabled={pagina <= 1}
-          onClick={() => setPagina((p) => p - 1)}
+          onClick={() => irPara(pagina - 1)}
         >
           Anterior
         </Button>
@@ -476,7 +490,7 @@ function Busca() {
           variant="outline"
           size="sm"
           disabled={pagina >= paginas}
-          onClick={() => setPagina((p) => p + 1)}
+          onClick={() => irPara(pagina + 1)}
         >
           Próxima
         </Button>
