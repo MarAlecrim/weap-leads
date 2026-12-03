@@ -553,8 +553,9 @@ def mandar_para_fila(
     linhas: list[dict[str, Any]],
     criado_por: str,
     instancias: list[str] | None = None,
-) -> dict[str, int]:
+) -> dict[str, Any]:
     """Coloca os leads na fila do disparo (sdr_fila). Quem já está no disparo ou na fila fica de fora.
+    Devolve as contagens e, em "cnpjs", os CNPJs que entraram (para cobrar os créditos).
 
     `instancias`: números escolhidos para esta lista (só eles disparam); vazio = automático por estado.
     """
@@ -581,6 +582,7 @@ def mandar_para_fila(
     ja = sum(1 for r in linhas if r["whatsapp"] and r["no_disparo"])
     novos = [r for r in linhas if r["whatsapp"] and not r["no_disparo"]]
     adicionados = 0
+    cnpjs: list[str] = []
     if novos:
         with eng.begin() as c:
             # o estado (uf) só é gravado depois que a coluna existir no banco do agente
@@ -602,7 +604,7 @@ def mandar_para_fila(
                               AS x(t, n, en, ci, es, de, em, cn, no, u)
                         WHERE sdr_chave(t) IS NOT NULL
                        ON CONFLICT (chave) DO NOTHING
-                       RETURNING id"""
+                       RETURNING cnpj"""
                 ),
                 {
                     "t": ["55" + r["whatsapp"] for r in novos],
@@ -619,11 +621,13 @@ def mandar_para_fila(
                     "por": criado_por,
                 },
             )
-            adicionados = len(rs.fetchall())
+            cnpjs = [r[0] for r in rs.fetchall()]
+            adicionados = len(cnpjs)
     return {
         "adicionados": adicionados,
         "ja_no_disparo": ja + (len(novos) - adicionados),
         "sem_whatsapp": sem_zap,
+        "cnpjs": cnpjs,
     }
 
 

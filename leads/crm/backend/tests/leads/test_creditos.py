@@ -13,7 +13,7 @@ from sqlmodel import Session, col, delete
 from app import creditos, crud, termos
 from app.core.config import settings
 from app.leads import repo
-from app.models import Aceite, Consumo, Conta, User, UserCreate
+from app.models import Aceite, Consumo, Conta, Liberado, User, UserCreate
 from tests.utils.user import user_authentication_headers
 from tests.utils.utils import random_email, random_lower_string
 
@@ -63,6 +63,7 @@ def conta(db: Session, client: TestClient) -> Generator[dict[str, Any], None, No
     h = user_authentication_headers(client=client, email=u.email, password=senha)
     yield {"conta": c, "user": u, "h": h}
     db.execute(delete(Consumo).where(col(Consumo.conta_id) == c.id))
+    db.execute(delete(Liberado).where(col(Liberado.conta_id) == c.id))
     db.execute(delete(Aceite).where(col(Aceite.conta_id) == c.id))
     db.execute(delete(User).where(col(User.conta_id) == c.id))
     db.execute(delete(Conta).where(col(Conta.id) == c.id))
@@ -95,21 +96,71 @@ def test_planilha_gasta_creditos(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     c, h = conta["conta"], conta["h"]
+    lotes = [[_linhas(5), _linhas(3)]]
     monkeypatch.setattr(
-        repo,
-        "planilha_em_lotes",
-        lambda s, f, cnpjs, **kw: iter([_linhas(5), _linhas(3)]),
+        repo, "planilha_em_lotes", lambda s, f, cnpjs, **kw: iter(lotes[0])
     )
+    # 8 linhas, 5 empresas diferentes: gasta 5
     r = client.post(f"{API}/leads/planilha", headers=h, json={"filtros": {"uf": "PR"}})
     assert r.status_code == 200
-    assert creditos.usados(db, c.id) == 8
+    assert creditos.usados(db, c.id) == 5
     minha = client.get(f"{API}/contas/minha", headers=h).json()
-    assert (minha["leads_mes"], minha["usados_mes"]) == (10, 8)
-    # sobram 2: a lista de 8 não cabe mais
+    assert (minha["leads_mes"], minha["usados_mes"]) == (10, 5)
+    # baixar de novo os mesmos leads não gasta
+    r = client.post(f"{API}/leads/planilha", headers=h, json={"filtros": {}})
+    assert r.status_code == 200
+    assert creditos.usados(db, c.id) == 5
+    # 12 leads, 7 ainda não pagos: sobram 5, não cabe
+    lotes[0] = [_linhas(12)]
     r = client.post(f"{API}/leads/planilha", headers=h, json={"filtros": {}})
     assert r.status_code == 402
-    assert "2 créditos" in r.json()["detail"]
-    assert creditos.usados(db, c.id) == 8
+    assert "7 leads" in r.json()["detail"] and "5 créditos" in r.json()["detail"]
+    assert creditos.usados(db, c.id) == 5
+    # 10 leads, 5 novos: cabe certinho
+    lotes[0] = [_linhas(10)]
+    r = client.post(f"{API}/leads/planilha", headers=h, json={"filtros": {}})
+    assert r.status_code == 200
+    assert creditos.usados(db, c.id) == 10
+    # os pagos aparecem sem borrar
+    pagos = creditos.liberados(db, c.id, [f"{i:014d}" for i in range(12)])
+    assert pagos == {f"{i:014d}" for i in range(10)}
+
+
+def test_disparo_nao_cobra_lead_ja_pago(
+    client: TestClient,
+    db: Session,
+    conta: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.api.routes import leads as rota
+
+    c, h = conta["conta"], conta["h"]
+    monkeypatch.setattr(rota, "_instancias_da_conta", lambda s, c, e: ["x"])
+    monkeypatch.setattr(repo, "para_planilha", lambda s, f, cnpjs: _linhas(6))
+    monkeypatch.setattr(
+        repo, "planilha_em_lotes", lambda s, f, cnpjs, **kw: iter([_linhas(4)])
+    )
+    monkeypatch.setattr(
+        repo,
+        "mandar_para_fila",
+        lambda linhas, por, inst: {
+            "adicionados": len(linhas),
+            "ja_no_disparo": 0,
+            "sem_whatsapp": 0,
+            "cnpjs": [r["cnpj"] for r in linhas],
+        },
+    )
+    # baixou 4 e depois mandou 6 ao disparo (4 deles os mesmos): gasta 4 + 2
+    assert (
+        client.post(
+            f"{API}/leads/planilha", headers=h, json={"filtros": {}}
+        ).status_code
+        == 200
+    )
+    r = client.post(f"{API}/leads/disparo", headers=h, json={"filtros": {}})
+    assert r.status_code == 200, r.text
+    assert r.json()["adicionados"] == 6
+    assert creditos.usados(db, c.id) == 6
 
 
 def test_so_admin_da_weap_libera_planilha_completa(
