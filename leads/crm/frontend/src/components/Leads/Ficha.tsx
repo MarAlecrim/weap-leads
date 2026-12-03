@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { corDaNota } from "./api"
+import { Borrado } from "./Creditos"
 
 type Props = {
   cnpj: string | null
@@ -99,12 +100,25 @@ export function Ficha({ cnpj, oferta, onClose }: Props) {
                 />
                 <Info rotulo="Sócios" valor={String(l.n_socios)} />
                 <Info rotulo="Endereço" valor={l.endereco} largo />
-                <Info rotulo="Telefone 1" valor={l.telefone1} />
-                <Info rotulo="Telefone 2" valor={l.telefone2} />
-                <Info rotulo="E-mail" valor={l.email} largo />
+                <Info
+                  rotulo="Telefone 1"
+                  valor={l.telefone1}
+                  borrado={l.oculto}
+                />
+                <Info
+                  rotulo="Telefone 2"
+                  valor={l.telefone2}
+                  borrado={l.oculto}
+                />
+                <Info
+                  rotulo="E-mail"
+                  valor={l.email}
+                  largo
+                  borrado={l.oculto}
+                />
               </section>
               <div className="flex flex-wrap gap-3">
-                {l.whatsapp && (
+                {l.whatsapp && !l.oculto && (
                   <a
                     className="inline-flex items-center gap-1 text-primary hover:underline"
                     href={`https://wa.me/55${l.whatsapp}`}
@@ -176,16 +190,18 @@ function Info({
   rotulo,
   valor,
   largo,
+  borrado,
 }: {
   rotulo: string
   valor: string
   largo?: boolean
+  borrado?: boolean
 }) {
   if (!valor) return null
   return (
     <div className={largo ? "col-span-2" : ""}>
       <div className="text-xs text-muted-foreground">{rotulo}</div>
-      <div>{valor}</div>
+      <div>{borrado ? <Borrado>{valor}</Borrado> : valor}</div>
     </div>
   )
 }

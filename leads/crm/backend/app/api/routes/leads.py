@@ -1,6 +1,7 @@
 import csv
 import tempfile
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import datetime
 from typing import Annotated, Any
 
@@ -43,6 +44,8 @@ class Lead(BaseModel):
     telefone2: str
     whatsapp: str
     email: str
+    # telefone e e-mail de mentira, para a tela borrar (conta de cliente, antes de gastar crédito)
+    oculto: bool = False
     decisor: str
     n_socios: int
     nota: int
@@ -224,21 +227,25 @@ class FilaResultado(BaseModel):
     sem_whatsapp: int
 
 
-def _filtros_do_pedido(pedido: PlanilhaPedido) -> repo.Filtros:
+def _filtros_do_pedido(
+    session: SessionDep, u: CurrentUser, pedido: PlanilhaPedido
+) -> repo.Filtros:
     q = {k: v for k, v in pedido.filtros.items() if v not in (None, "")}
     if "porte" in q and isinstance(q["porte"], str):
         q["porte"] = [q["porte"]]
     q.pop("pagina", None)
     try:
-        return _filtros(**q)
+        return replace(_filtros(**q), disparo_de=contas.fila(session, u.conta_id))
     except TypeError:
         raise HTTPException(status_code=422, detail="Filtro inválido")
 
 
 def _linhas_do_pedido(
-    session: SessionDep, pedido: PlanilhaPedido
+    session: SessionDep, u: CurrentUser, pedido: PlanilhaPedido
 ) -> list[dict[str, Any]]:
-    return repo.para_planilha(session, _filtros_do_pedido(pedido), pedido.cnpjs or None)
+    return repo.para_planilha(
+        session, _filtros_do_pedido(session, u, pedido), pedido.cnpjs or None
+    )
 
 
 def _registro(pedido: PlanilhaPedido) -> dict[str, Any]:
@@ -359,9 +366,10 @@ def buscar(
         cnae=cnae,
         cnae_em=cnae_em,
     )
+    f = replace(f, disparo_de=contas.fila(session, u.conta_id))
     linhas, total = repo.buscar(session, f, pagina)
     return LeadsPagina(
-        data=[Lead(**creditos.esconde_telefones(u.conta_id, r)) for r in linhas],
+        data=[Lead(**creditos.esconde_contatos(u.conta_id, r)) for r in linhas],
         count=total,
         pagina=pagina,
         por_pagina=repo.POR_PAGINA,
@@ -586,10 +594,15 @@ def tirar_do_descadastro(chave: str) -> None:
 @router.get("/{cnpj}", response_model=LeadFicha)
 def ficha(session: SessionDep, u: CurrentUser, cnpj: str, oferta: str = "geral") -> Any:
     """Ficha da empresa com sócios e decisor."""
-    r = repo.ficha(session, "".join(ch for ch in cnpj if ch.isalnum()), oferta)
+    r = repo.ficha(
+        session,
+        "".join(ch for ch in cnpj if ch.isalnum()),
+        oferta,
+        contas.fila(session, u.conta_id),
+    )
     if not r:
         raise HTTPException(status_code=404, detail="Empresa não encontrada")
-    return LeadFicha(**creditos.esconde_telefones(u.conta_id, r))
+    return LeadFicha(**creditos.esconde_contatos(u.conta_id, r))
 
 
 def _instancias_da_conta(
@@ -619,7 +632,7 @@ def mandar_para_disparo(
     """Coloca os leads (marcados ou do filtro, até 3.000) na fila do disparo do n8n.
     Só com números da conta; o cliente sem escolha manda para todos os números ligados dele."""
     instancias = _instancias_da_conta(session, u.conta_id, pedido.instancias)
-    linhas = _linhas_do_pedido(session, pedido)
+    linhas = _linhas_do_pedido(session, u, pedido)
     creditos.confere(
         session,
         u.conta_id,
@@ -704,7 +717,7 @@ def planilha(
     não tem celular (a não ser que a busca peça "Tem celular"), com colunas a mais.
     O CSV vai sendo escrito num arquivo temporário (a memória não cresce com a busca);
     os créditos só são conferidos e gastos depois de saber quantos leads saíram."""
-    f = _filtros_do_pedido(pedido)
+    f = _filtros_do_pedido(session, u, pedido)
     completa = u.exporta_tudo
     pular = pedido.pular_disparo or u.conta_id != CONTA_WEAP
     # arquivo de verdade em modo texto: o SpooledTemporaryFile do Python 3.10

@@ -183,3 +183,27 @@ def test_escolha_sem_coluna_no_banco(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(repo, "_fila_tem", lambda _c, _col: False)
     with pytest.raises(repo.SemEscolhaDeNumeros):
         repo.mandar_para_fila([_linha("11999990009")], "teste", ["qualquer"])
+
+
+def test_no_disparo_so_dos_numeros_da_conta(agente) -> None:
+    """A conta só vê como "no disparo" o que está no disparo dos números dela."""
+    with agente.connect() as c:
+        if not repo._fila_tem(c, "instancias"):
+            pytest.skip("sdr_fila sem a coluna instancias")
+        inst = c.execute(text("SELECT instancia FROM sdr_instancias LIMIT 1")).scalar()
+    if not inst:
+        pytest.skip("sdr_instancias vazia")
+    chaves = {"551199990011", "551199990012"}
+    try:
+        repo.mandar_para_fila([_linha("11999990011")], "teste", [inst])
+        repo.mandar_para_fila([_linha("11999990012")], "teste")
+        assert repo.chaves_no_disparo(chaves) == chaves
+        # cliente dono do número: só a leva do número dele
+        assert repo.chaves_no_disparo(chaves, ([inst], None)) == {"551199990011"}
+        # cliente com outros números: nada
+        assert repo.chaves_no_disparo(chaves, (["outro"], None)) == set()
+        # WEAP (tudo menos os números de clientes): só a leva automática
+        assert repo.chaves_no_disparo(chaves, (None, [inst])) == {"551199990012"}
+    finally:
+        with agente.begin() as c:
+            c.execute(text("DELETE FROM sdr_fila WHERE criado_por = 'teste'"))

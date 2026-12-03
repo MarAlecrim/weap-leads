@@ -1,5 +1,5 @@
 """Créditos de leads da conta: exportar planilha e mandar ao disparo gastam 1 por lead.
-Ver na tela não gasta (o telefone aparece mascarado para as contas de clientes).
+Ver na tela não gasta (telefone e e-mail aparecem borrados para as contas de clientes).
 Conta com leads_mes = 0 não tem limite (a WEAP)."""
 
 from datetime import datetime
@@ -65,24 +65,29 @@ def gasta(
     session.commit()
 
 
-def mascara(fone: str) -> str:
-    """(41) 99134-8881 -> (41) 9****-**81: dá para ver que tem celular sem levar o número."""
+def _de_mentira(fone: str, so_digitos: bool) -> str:
+    """Telefone de mentira com o mesmo DDD: a tela mostra borrado e o número de verdade nunca
+    sai do servidor (borrar só no navegador deixaria o número no código da página)."""
     d = "".join(ch for ch in fone if ch.isdigit())
-    if len(d) < 8:
-        return fone
     if len(d) > 11 and d.startswith("55"):
         d = d[2:]
-    ddd, resto = (d[:2], d[2:]) if len(d) >= 10 else ("", d)
-    return (
-        f"({ddd}) " if ddd else ""
-    ) + f"{resto[0]}{'*' * (len(resto) - 5)}-**{resto[-2:]}"
+    ddd = d[:2] if len(d) >= 10 else "00"
+    celular = len(d) in (9, 11)
+    if so_digitos:
+        return ddd + ("900000000" if celular else "30000000")
+    return f"({ddd}) " + ("90000-0000" if celular else "3000-0000")
 
 
-def esconde_telefones(conta_id: int, lead: dict[str, Any]) -> dict[str, Any]:
+def esconde_contatos(conta_id: int, lead: dict[str, Any]) -> dict[str, Any]:
+    """Conta de cliente vê telefone e e-mail borrados até gastar o crédito (planilha ou disparo).
+    `oculto` avisa a tela para borrar."""
     if conta_id == CONTA_WEAP:
         return lead
-    return lead | {
-        k: mascara(lead[k])
+    out = lead | {
+        k: _de_mentira(lead[k], so_digitos=k == "whatsapp")
         for k in ("telefone1", "telefone2", "whatsapp")
         if lead.get(k)
     }
+    if lead.get("email"):
+        out["email"] = "contato@empresa.com.br"
+    return out | {"oculto": True}

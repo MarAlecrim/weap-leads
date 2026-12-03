@@ -15,6 +15,13 @@ import {
   filtrosPadrao,
   paraApi,
 } from "@/components/Leads/api"
+import {
+  avisaSemCreditos,
+  Borrado,
+  Creditos,
+  eSemCreditos,
+  SemCreditos,
+} from "@/components/Leads/Creditos"
 import { Ficha } from "@/components/Leads/Ficha"
 import { Filtros } from "@/components/Leads/Filtros"
 import { MandarDisparo } from "@/components/Leads/MandarDisparo"
@@ -45,7 +52,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import useAuth from "@/hooks/useAuth"
-import { useMinhaConta } from "@/hooks/useContas"
 import useCustomToast from "@/hooks/useCustomToast"
 
 export const Route = createFileRoute("/_layout/busca")({
@@ -162,7 +168,9 @@ function Busca() {
       await baixarPlanilha(filtros, so_marcados ? marcados : [], pularDisparo)
       qc.invalidateQueries({ queryKey: ["minha-conta"] })
     } catch (e) {
-      showErrorToast((e as Error).message)
+      const sem = eSemCreditos(e)
+      if (sem) avisaSemCreditos(sem)
+      else showErrorToast((e as Error).message)
     } finally {
       setBaixando(false)
     }
@@ -174,6 +182,7 @@ function Busca() {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h1 className="text-2xl font-bold tracking-tight">Busca de leads</h1>
           <Creditos />
+          <SemCreditos />
         </div>
         <p className="text-muted-foreground">
           Empresas ativas da Receita, da nota mais alta para a mais baixa. A
@@ -406,7 +415,14 @@ function Busca() {
                 )}
                 {ver("whatsapp") && (
                   <TableCell className="hidden whitespace-nowrap sm:table-cell">
-                    {l.whatsapp ? (
+                    {l.whatsapp && l.oculto ? (
+                      <Borrado>
+                        {l.telefone1 &&
+                        l.telefone1.replace(/\D/g, "") === l.whatsapp
+                          ? l.telefone1
+                          : l.telefone2}
+                      </Borrado>
+                    ) : l.whatsapp ? (
                       <a
                         className="hover:text-primary hover:underline"
                         href={`https://wa.me/55${l.whatsapp}`}
@@ -472,23 +488,5 @@ function Busca() {
         onClose={() => setAberto(null)}
       />
     </div>
-  )
-}
-
-/** Créditos do mês (só aparece para conta com limite). */
-function Creditos() {
-  const { data } = useMinhaConta()
-  if (!data?.leads_mes) return null
-  const sobram = Math.max(data.leads_mes - (data.usados_mes ?? 0), 0)
-  return (
-    <span
-      className="text-sm text-muted-foreground"
-      title="Exportar a planilha e mandar para o disparo gastam 1 crédito por lead. Ver na tela não gasta."
-    >
-      <strong className="text-foreground">
-        {sobram.toLocaleString("pt-BR")}
-      </strong>{" "}
-      de {data.leads_mes.toLocaleString("pt-BR")} créditos neste mês
-    </span>
   )
 }
