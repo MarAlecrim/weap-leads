@@ -1,0 +1,96 @@
+{
+ "name": "02 - Clientto - Disparo dos números de clientes",
+ "nodes": [
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "2,17,32,47 8-17 * * 1-5"
+      }
+     ]
+    }
+   },
+   "id": "3aa7624c-50dd-48d7-bf36-f7fc092f3b4b",
+   "name": "Schedule Trigger",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "-- Travas no banco (sdr_clientes_para_disparar): só número de cliente ligado, sem pausa, abaixo do limite\n-- de hoje (aquecimento de 20 +10 por dia até o teto), fora de feriado e com lead esperando para ele.\nSELECT p.instancia, p.conta_id, p.responsavel_whatsapp, p.enviados_hoje, p.limite_hoje,\n       c.empresa, c.ramo, c.descricao, c.oferta, c.regras,\n       coalesce(i.nome_ia, i.responsavel_nome) AS quem\n  FROM sdr_clientes_para_disparar() p\n  JOIN sdr_contas c ON c.conta_id = p.conta_id\n  JOIN sdr_instancias i ON i.instancia = p.instancia;",
+    "options": {}
+   },
+   "id": "f3296bc4-1f4d-4dd9-ab7c-91aa5e3a7f30",
+   "name": "Números que podem disparar",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    220,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "ov06Mfk2QKyciOGs",
+     "name": "Postgres Weap SDR"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "workflowId": {
+     "__rl": true,
+     "value": "ID_DO_SUB",
+     "mode": "id"
+    },
+    "mode": "each",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   },
+   "id": "6e90d1af-8bc9-456c-b943-29d190bc101d",
+   "name": "Dispara cada número",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "position": [
+    440,
+    0
+   ],
+   "onError": "continueRegularOutput"
+  }
+ ],
+ "connections": {
+  "Schedule Trigger": {
+   "main": [
+    [
+     {
+      "node": "Números que podem disparar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Números que podem disparar": {
+   "main": [
+    [
+     {
+      "node": "Dispara cada número",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "America/Sao_Paulo"
+ }
+}

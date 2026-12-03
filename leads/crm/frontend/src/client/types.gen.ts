@@ -329,6 +329,9 @@ export type MeuNumero = {
     aviso: string;
     estado: string;
     pendente?: boolean;
+    enviados_hoje?: (number | null);
+    limite_hoje?: (number | null);
+    pausado?: string;
 };
 
 export type MinhaConta = {
@@ -400,6 +403,9 @@ export type Numero = {
     ativo: boolean;
     ufs: Array<(string)>;
     conta?: string;
+    enviados_hoje?: (number | null);
+    limite_hoje?: (number | null);
+    pausado?: string;
 };
 
 /**
@@ -760,6 +766,12 @@ export type LeadsAlterarNumeroData = {
 };
 
 export type LeadsAlterarNumeroResponse = (unknown);
+
+export type LeadsRetomarDisparoData = {
+    instancia: string;
+};
+
+export type LeadsRetomarDisparoResponse = (void);
 
 export type LeadsNichosResponse = (Array<Nicho>);
 

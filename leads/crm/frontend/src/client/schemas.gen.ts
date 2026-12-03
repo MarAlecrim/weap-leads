@@ -1672,6 +1672,33 @@ export const MeuNumeroSchema = {
             type: 'boolean',
             title: 'Pendente',
             default: false
+        },
+        enviados_hoje: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Enviados Hoje'
+        },
+        limite_hoje: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Limite Hoje'
+        },
+        pausado: {
+            type: 'string',
+            title: 'Pausado',
+            default: ''
         }
     },
     type: 'object',
@@ -1989,6 +2016,33 @@ export const NumeroSchema = {
         conta: {
             type: 'string',
             title: 'Conta',
+            default: ''
+        },
+        enviados_hoje: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Enviados Hoje'
+        },
+        limite_hoje: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Limite Hoje'
+        },
+        pausado: {
+            type: 'string',
+            title: 'Pausado',
             default: ''
         }
     },

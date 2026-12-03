@@ -1,0 +1,1259 @@
+{
+ "name": "02 - Clientto - Disparo de um número",
+ "nodes": [
+  {
+   "parameters": {
+    "inputSource": "passthrough"
+   },
+   "id": "908e0959-6931-4aab-b12b-c9dc15564942",
+   "name": "Entrada",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    -1800,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "amount": "={{ Math.floor(Math.random() * 40) + 10 }}"
+   },
+   "id": "650cf165-5410-4c2e-8b90-761370d766d4",
+   "name": "Espera aleatória",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    -1600,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "7faaa109-0f61-466c-a61f-d3b19ef1d430",
+       "name": "server_url",
+       "value": "https://zap7.mercadonet.com.br",
+       "type": "string"
+      },
+      {
+       "id": "f529dc33-2f32-4ca7-b165-f691de77d100",
+       "name": "instancia",
+       "value": "={{ $('Entrada').first().json.instancia }}",
+       "type": "string"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "cc2c0be4-4e86-49f7-b3ee-2cb0bdcb5735",
+   "name": "Dados_Evolution",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    -1400,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "url": "={{ $('Dados_Evolution').first().json.server_url }}/instance/connectionState/{{ $('Dados_Evolution').first().json.instancia }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "options": {
+     "timeout": 15000
+    }
+   },
+   "id": "397c3cc9-42a8-46e6-ba15-8b4bb4d8cc7d",
+   "name": "Checa conexão",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    -1200,
+    300
+   ],
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "jGDZFufvpwAyTsjz",
+     "name": "Evolution API"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "operation": "get",
+    "propertyName": "ultimo",
+    "key": "=weap:disparo:conexao:{{ $('Dados_Evolution').first().json.instancia }}",
+    "options": {}
+   },
+   "id": "46d15c72-6d5a-4aa9-bf6d-cc17826bbb2a",
+   "name": "Último estado",
+   "type": "n8n-nodes-base.redis",
+   "typeVersion": 1,
+   "position": [
+    -1000,
+    300
+   ],
+   "credentials": {
+    "redis": {
+     "id": "90u3JIjPmHdGeWVZ",
+     "name": "Redis account"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "// Só dispara com o número conectado na Evolution. Se caiu, não pega lead da fila.\n// Avisa o responsável do número só quando o estado muda (caiu / voltou). O último estado fica no Redis.\nconst instancia = $('Dados_Evolution').first().json.instancia;\nconst r = $('Checa conexão').first().json || {};\nconst estado = (r.instance && r.instance.state) || r.state || '';\nconst conectado = estado === 'open';\nconst ultimo = String($input.first().json.ultimo || '');\nconst novo = conectado ? 'ok' : 'caiu';\nlet aviso = '';\nif (estado && novo !== ultimo) {\n  if (novo === 'caiu') aviso = `⚠️ O WhatsApp ${instancia} desconectou e o disparo dele parou. Para voltar, conecte de novo pelo Clientto, em Admin → WhatsApp.`;\n  else if (ultimo === 'caiu') aviso = `✅ O WhatsApp ${instancia} conectou de novo e o disparo dele voltou.`;\n}\nconst gravar = !!estado && novo !== ultimo;\nreturn [{ json: { conectado, estado: estado || 'sem resposta', aviso, gravar, novo } }];\n"
+   },
+   "id": "26aee5e1-d027-4403-bcd4-863ee459ac29",
+   "name": "Número conectado?",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    -800,
+    300
+   ]
+  },
+  {
+   "id": "ae54619f-a580-4076-bf7b-bfe3e15bf261",
+   "name": "Conectado?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    -600,
+    200
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "1f17c8fe-2491-479d-aec2-58c9e5366873",
+       "leftValue": "={{ $json.conectado }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "2ad592ac-9a33-44db-b4c1-04b8030fc3b9",
+   "name": "Avisar queda?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    -600,
+    450
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "40e22207-b80b-483e-88b4-ba1ea5f5e6a8",
+       "leftValue": "={{ $json.gravar }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "parameters": {
+    "operation": "set",
+    "key": "=weap:disparo:conexao:{{ $('Dados_Evolution').first().json.instancia }}",
+    "value": "={{ $json.novo }}",
+    "keyType": "string"
+   },
+   "id": "a12db0c7-bce9-45c0-b2d5-eacfc3bd5af1",
+   "name": "Guarda estado",
+   "type": "n8n-nodes-base.redis",
+   "typeVersion": 1,
+   "position": [
+    -400,
+    450
+   ],
+   "credentials": {
+    "redis": {
+     "id": "90u3JIjPmHdGeWVZ",
+     "name": "Redis account"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "55307dd1-f000-4491-9e1f-ef082bf8fa0a",
+   "name": "Tem aviso?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    -200,
+    450
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "646bbccd-0b13-4f73-ab82-2926164bd2b6",
+       "leftValue": "={{ $('Número conectado?').first().json.aviso }}",
+       "rightValue": "",
+       "operator": {
+        "type": "string",
+        "operation": "notEmpty",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "3bf44893-6c38-4c79-8141-eb160f7a0a76",
+   "name": "Config de avisos",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "onError": "continueRegularOutput",
+   "position": [
+    0,
+    450
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT (SELECT valor FROM sdr_config WHERE chave = 'evolution_url') AS evolution_url,\n       (SELECT valor FROM sdr_config WHERE chave = 'instancia_avisos') AS instancia_avisos;",
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "ov06Mfk2QKyciOGs",
+     "name": "Postgres Weap SDR"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "={{ String($json.evolution_url || '').replace(/\\/$/, '') }}/message/sendText/{{ $json.instancia_avisos }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ number: String($('Entrada').first().json.responsavel_whatsapp || ''), text: $('Número conectado?').first().json.aviso }) }}",
+    "options": {}
+   },
+   "id": "f5aac209-757b-481e-b5ff-644b95d376e0",
+   "name": "Avisa queda",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    200,
+    450
+   ],
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "jGDZFufvpwAyTsjz",
+     "name": "Evolution API"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "e14abeaa-303e-41e7-bd09-3691be096163",
+   "name": "Pega lead da fila",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    -400,
+    200
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "UPDATE sdr_fila f\n   SET status = 'pegando', pego_em = now(), tentativas = f.tentativas + 1\n WHERE f.id = (\n   SELECT id FROM sdr_fila\n    WHERE (status = 'novo'\n           OR (status = 'pegando' AND pego_em < now() - interval '30 minutes' AND tentativas < 2))\n      -- Número de cliente: pega só as levas da conta em que ele foi marcado no CRM.\n      AND $1 = ANY(instancias)\n    ORDER BY nota DESC, id\n    FOR UPDATE SKIP LOCKED\n    LIMIT 1)\nRETURNING f.id AS fila_id, f.nome_empresa, f.telefone, f.endereco, f.cidade,\n          coalesce(f.website, '') AS website, '' AS rating, '' AS reviews,\n          f.especialidades, '' AS mensagem, '' AS disparo, f.origem;\n",
+    "options": {
+     "queryReplacement": "={{ [ $('Dados_Evolution').first().json.instancia ] }}"
+    }
+   },
+   "credentials": {
+    "postgres": {
+     "id": "ov06Mfk2QKyciOGs",
+     "name": "Postgres Weap SDR"
+    }
+   }
+  },
+  {
+   "id": "fe24d917-6fab-4138-bcfe-ef3d9826617c",
+   "name": "If1",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    -200,
+    200
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "8ef42ffb-0574-4939-9ba4-1c43dea0f20e",
+       "leftValue": "={{ $json.mensagem }}",
+       "rightValue": "",
+       "operator": {
+        "type": "string",
+        "operation": "notEmpty",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "ae633623-1f42-4af2-aeef-73782548a929",
+   "name": "No Operation, do nothing",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    0,
+    100
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "2cfdf0d1-32d1-456f-a26f-68dd74b2a205",
+   "name": "Verifica WhatsApp",
+   "notes": "Pergunta a Evolution se o numero tem WhatsApp e qual o JID exato (no Brasil muitos celulares estao sem o 9).",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    0,
+    250
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $('Dados_Evolution').first().json.server_url }}/chat/whatsappNumbers/{{ $('Dados_Evolution').first().json.instancia }}",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ numbers: [ String($('Pega lead da fila').first().json.telefone || '').split('@')[0] ] }) }}",
+    "options": {},
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth"
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "jGDZFufvpwAyTsjz",
+     "name": "Evolution API"
+    }
+   }
+  },
+  {
+   "id": "477c44aa-76a0-4a82-9678-e226179fe9d0",
+   "name": "Tem WhatsApp?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    -1168,
+    1036
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "220d9433-f0f3-4620-9244-81ee5bc6d611",
+       "leftValue": "={{ $json.exists === true && !!$json.jid }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "5fcd7955-1d68-41d5-9f72-e606431f6de1",
+   "name": "Atualiza telefone na fila",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    -944,
+    940
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "UPDATE sdr_fila SET telefone = $2 WHERE id = $1::bigint\nRETURNING id AS fila_id, nome_empresa, telefone, endereco, cidade,\n          coalesce(website, '') AS website, '' AS rating, '' AS reviews,\n          especialidades, '' AS mensagem, '' AS disparo, origem;\n",
+    "options": {
+     "queryReplacement": "={{ [ $('Pega lead da fila').first().json.fila_id, $json.jid ] }}"
+    }
+   },
+   "credentials": {
+    "postgres": {
+     "id": "ov06Mfk2QKyciOGs",
+     "name": "Postgres Weap SDR"
+    }
+   }
+  },
+  {
+   "id": "3dab6369-4b11-4d51-9db3-8e4de8421b0e",
+   "name": "Motivo sem WhatsApp",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    -944,
+    1132
+   ],
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "fba651dd-da3f-4516-a9bc-4948e5cad435",
+       "name": "motivo",
+       "value": "sem WhatsApp",
+       "type": "string"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "86e9c7e3-d7c5-4ff1-859f-dc0caa84e901",
+   "name": "Loop Over Items",
+   "type": "n8n-nodes-base.splitInBatches",
+   "typeVersion": 3,
+   "position": [
+    -1392,
+    1228
+   ],
+   "parameters": {
+    "options": {
+     "reset": "={{ $node[\"Loop Over Items\"].context[\"done\"]}}"
+    }
+   }
+  },
+  {
+   "id": "0c863408-fca2-4a5c-9755-2d53f32b48ec",
+   "name": "Checa lead no banco",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    -1392,
+    1452
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT (sdr_feriado_hoje() IS NOT NULL\n        OR coalesce(bool_or(l.opt_out OR sdr_em_conversa(l.status) OR (outro.dono IS NOT NULL)), false)) AS pular,\n       -- Em feriado a linha fica para o próximo dia útil: não envia e não marca nada na planilha.\n       (sdr_feriado_hoje() IS NOT NULL\n        OR coalesce(bool_or(outro.dono IS NOT NULL AND NOT (l.opt_out OR sdr_em_conversa(l.status))), false)) AS deixar_para_dono,\n       coalesce('feriado: ' || sdr_feriado_hoje(), max(CASE WHEN l.status = 'bot' THEN 'número é robô ou atendimento automático'\n                WHEN l.opt_out THEN 'pediu para não receber'\n                WHEN sdr_em_conversa(l.status) THEN 'já está conversando (' || l.status || ')'\n                WHEN outro.dono IS NOT NULL THEN 'já é lead do número ' || outro.dono END)) AS motivo,\n       coalesce(max(l.contatos_enviados), 0) AS contatos,\n       max(l.primeira_mensagem) AS primeira_mensagem,\n       (SELECT coalesce(nome_ia, responsavel_nome) FROM sdr_instancias WHERE instancia = $2) AS responsavel\n  FROM sdr_leads l\n  -- O recontato sai do mesmo número que mandou a 1ª mensagem (o \"dono\" do lead).\n  -- Os outros números deixam a linha para ele. Se o dono não disparou nada nos últimos 2 dias\n  -- (workflow desligado), qualquer número pode mandar, para a fila não travar.\n  LEFT JOIN LATERAL (\n    SELECT l.instancia AS dono\n     WHERE l.contatos_enviados > 0\n       AND l.instancia IS NOT NULL\n       AND l.instancia <> $2\n       AND EXISTS (SELECT 1 FROM sdr_instancias i WHERE i.instancia = l.instancia AND i.ativo)\n       AND EXISTS (SELECT 1 FROM sdr_mensagens m\n                    WHERE m.instancia = l.instancia AND m.autor = 'disparo'\n                      AND m.criado_em > now() - interval '2 days')\n  ) outro ON true\n WHERE l.chave = sdr_chave($1);\n",
+    "options": {
+     "queryReplacement": "={{ [ String($('Loop Over Items').first().json.telefone || ''), String($('Dados_Evolution').first().json.instancia || '') ] }}\n"
+    }
+   },
+   "credentials": {
+    "postgres": {
+     "id": "ov06Mfk2QKyciOGs",
+     "name": "Postgres Weap SDR"
+    }
+   }
+  },
+  {
+   "id": "38836a45-a4eb-4529-ad1b-6861788b96ad",
+   "name": "Pular lead?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    -1200,
+    1452
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "4181ea9c-2d32-53ba-9949-d6c299335434",
+       "leftValue": "={{ $json.pular === true }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "5a225cbe-d445-44bd-b210-da5acafc1bea",
+   "name": "Marca pulado na fila",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    -976,
+    1612
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "UPDATE sdr_fila\n   SET status      = CASE WHEN $2 LIKE 'feriado:%' THEN 'novo' ELSE 'pulado' END,\n       tentativas  = CASE WHEN $2 LIKE 'feriado:%' THEN greatest(tentativas - 1, 0) ELSE tentativas END,\n       pego_em     = CASE WHEN $2 LIKE 'feriado:%' THEN NULL ELSE pego_em END,\n       motivo      = $2,\n       instancia   = CASE WHEN $2 LIKE 'feriado:%' THEN instancia ELSE $3 END\n WHERE id = $1::bigint;\n",
+    "options": {
+     "queryReplacement": "={{ [ $('Pega lead da fila').first().json.fila_id, String($json.motivo || ''), $('Dados_Evolution').first().json.instancia ] }}"
+    }
+   },
+   "credentials": {
+    "postgres": {
+     "id": "ov06Mfk2QKyciOGs",
+     "name": "Postgres Weap SDR"
+    }
+   }
+  },
+  {
+   "id": "1fd7a4ba-3c53-482a-bc58-12708a300ec4",
+   "name": "Volta dados do lead",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    -976,
+    1452
+   ],
+   "parameters": {
+    "jsCode": "// Devolve os dados da planilha para o resto do fluxo seguir igual\nreturn [{ json: $('Loop Over Items').first().json }];"
+   }
+  },
+  {
+   "id": "ea27579d-ade2-47f6-8462-c8982b059594",
+   "name": "If",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    -1136,
+    1276
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "1cba9986-342d-4bdf-b4af-94b56de82b6b",
+       "leftValue": "={{ $json.website }}",
+       "rightValue": "",
+       "operator": {
+        "type": "string",
+        "operation": "notEmpty",
+        "singleValue": true
+       }
+      },
+      {
+       "id": "2c1e833d-b3a1-47fb-9c43-9635ddb17d90",
+       "leftValue": "={{ $json.website }}",
+       "rightValue": "www.instagram.com",
+       "operator": {
+        "type": "string",
+        "operation": "notContains"
+       }
+      },
+      {
+       "id": "57a4c36c-ce81-449f-bae2-1c0244739a89",
+       "leftValue": "={{ $json.website }}",
+       "rightValue": "https://wa.me/",
+       "operator": {
+        "type": "string",
+        "operation": "notContains"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "05304296-ca7e-49a7-9b80-b998f6bce1d7",
+   "name": "Jina AI - Scraper",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    -912,
+    1132
+   ],
+   "parameters": {
+    "url": "=https://r.jina.ai/{{ $node[\"Loop Over Items\"].json[\"website\"] }}",
+    "options": {}
+   }
+  },
+  {
+   "id": "72edce7f-7c73-4e0a-a7cd-a68160ba5f0f",
+   "name": "PegaMensagem",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    -352,
+    1244
+   ],
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "6d1d590b-c9a3-480c-bc1f-705278d96300",
+       "name": "content",
+       "value": "={{ $json.message.content.messages }}",
+       "type": "array"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "b6c17943-2834-417e-9a60-f7d046823401",
+   "name": "Split Out",
+   "type": "n8n-nodes-base.splitOut",
+   "typeVersion": 1,
+   "position": [
+    -160,
+    1244
+   ],
+   "parameters": {
+    "fieldToSplitOut": "content",
+    "options": {}
+   }
+  },
+  {
+   "id": "c5373ac8-33dd-4b8d-ac7a-a6498d13d326",
+   "name": "Wait2",
+   "webhookId": "41693f2f-ba46-4ae2-b255-4355bbe41139",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    112,
+    1228
+   ],
+   "parameters": {
+    "amount": 2
+   }
+  },
+  {
+   "id": "c7cd35f6-ed82-4148-8395-738056cdd7ad",
+   "name": "Loop Over Items1",
+   "type": "n8n-nodes-base.splitInBatches",
+   "typeVersion": 3,
+   "position": [
+    384,
+    1212
+   ],
+   "parameters": {
+    "batchSize": "=1",
+    "options": {
+     "reset": "={{ $node[\"Loop Over Items1\"].context[\"done\"]}}"
+    }
+   }
+  },
+  {
+   "id": "9281ada6-81f8-4a5d-a045-f6612a39104c",
+   "name": "Wait",
+   "webhookId": "16106538-227c-4893-8fe2-0c4af96ec752",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    832,
+    1228
+   ],
+   "parameters": {
+    "amount": 3
+   }
+  },
+  {
+   "id": "8f346852-0114-465b-bba6-8f21403f8115",
+   "name": "Marca enviado na fila",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "alwaysOutputData": true,
+   "position": [
+    624,
+    1004
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "UPDATE sdr_fila SET status = 'enviado', enviado_em = now(), instancia = $2, mensagem = $3\n WHERE id = $1::bigint;\n",
+    "options": {
+     "queryReplacement": "={{ [ $('Pega lead da fila').first().json.fila_id, $('Dados_Evolution').first().json.instancia, (() => { try { return $('Message a model').first().json.message.content.messages.map(m => m.message).join(' '); } catch (e) { return ''; } })() ] }}"
+    }
+   },
+   "credentials": {
+    "postgres": {
+     "id": "ov06Mfk2QKyciOGs",
+     "name": "Postgres Weap SDR"
+    }
+   }
+  },
+  {
+   "id": "fc950f78-193a-41cb-9c1a-d07e7b667498",
+   "name": "Message a model",
+   "type": "@n8n/n8n-nodes-langchain.openAi",
+   "typeVersion": 1.6,
+   "position": [
+    -688,
+    1244
+   ],
+   "parameters": {
+    "modelId": {
+     "__rl": true,
+     "value": "gpt-4o-mini-2024-07-18",
+     "mode": "list",
+     "cachedResultName": "GPT-4O-MINI-2024-07-18"
+    },
+    "messages": {
+     "values": [
+      {
+       "content": "# PAPEL\n\nVocê escreve mensagens de prospecção pelo WhatsApp em nome de uma empresa cliente do Clientto. Escreve como gente: direto, simpático e sem enrolação. Cada palavra precisa merecer estar ali.\n\n# QUEM ESCREVE\n\nA empresa que escreve vem nos campos \"Empresa que escreve\", \"Ramo\", \"O que a empresa faz\", \"O que oferecer\" e \"Regras da empresa\". O nome da pessoa vem em \"Quem escreve\". Concorde o gênero com o nome: nome feminino fala no feminino (\"aqui é a Ana\"), masculino no masculino (\"aqui é o Carlos\").\n\nUse SOMENTE esses fatos sobre a empresa que escreve. Nunca invente preço, prazo, desconto, cliente, número ou resultado. As \"Regras da empresa\" valem mais que as regras deste roteiro quando forem diferentes, menos as regras da LGPD e o PROIBIDO, que valem sempre.\n\n# LGPD (obrigatório, sempre)\n\n- O lead veio do cadastro público de CNPJ. Na mensagem 1 do primeiro contato, diga numa frase curta e natural que encontrou a empresa no cadastro público de CNPJ. Ex.: \"Encontrei a [empresa], de [Cidade], no cadastro público de CNPJ\".\n- Identifique-se sempre: \"aqui é o/a [nome], da [Empresa que escreve]\".\n- Fale só do negócio do lead, nunca de assunto pessoal. Não diga o nome de sócio. Não diga \"base de dados\" nem \"lista\".\n- Ofereça só o que tem relação com a atividade do lead.\n\n# QUAL MENSAGEM ESCREVER\n\nCampo \"Mensagens já enviadas a este lead\":\n- 0: PRIMEIRO CONTATO (2 mensagens).\n- 1 ou mais: RECONTATO (1 mensagem).\n\n# DADOS DO LEAD\n\nNome da empresa, Especialidades (atividade), Cidade, Scraper do site e Primeira mensagem enviada.\nUse SOMENTE o que foi fornecido. Nunca invente serviço, cidade, tempo de mercado, nome do dono ou qualquer fato.\n- Nome em caixa alta ou com LTDA/ME/EIRELI/S.A.: escreva de forma natural (\"TRANSPORTES SILVA LTDA\" vira \"Transportes Silva\").\n- Scraper vazio, com erro ou sem informação útil: não diga que viu o site e não afirme que a empresa não tem site.\n\n# PRIMEIRO CONTATO (2 MENSAGENS)\n\nMensagem 1 (15 a 30 palavras): cumprimento curto + \"aqui é o/a [nome], da [Empresa que escreve]\" + que encontrou a empresa no cadastro público de CNPJ + um detalhe real do lead (atividade ou cidade). Sem pergunta.\n\nMensagem 2 (25 a 45 palavras): o que a empresa que escreve oferece, ligado à atividade do lead, em palavras simples. Termine com UMA pergunta fácil de responder com sim ou não, ligada ao negócio do lead.\n\nExemplo (empresas fictícias, não copie as frases):\nEntrada: Empresa que escreve: Pneus Rápidos | Ramo: loja de pneus e auto center | O que oferecer: pneus e manutenção para frotas, com agendamento | Quem escreve: Ana | Mensagens já enviadas: 0 | TRANSPORTES SILVA LTDA | Especialidades: Transporte rodoviário de carga | Cidade: Maringá\n{\"messages\":[{\"part\":1,\"message\":\"Oi, tudo bem? Aqui é a Ana, da Pneus Rápidos. Encontrei a Transportes Silva, de Maringá, no cadastro público de CNPJ, e vi que vocês trabalham com transporte de carga.\"},{\"part\":2,\"message\":\"A gente cuida de pneus e manutenção de frotas, com horário marcado para o caminhão não ficar parado. Hoje vocês já têm alguém cuidando disso para a frota?\"}]}\n\n# RECONTATO (1 MENSAGEM, 18 a 35 palavras)\n\nA pessoa já recebeu o primeiro contato e não respondeu. Não presuma o motivo.\n- \"Oi, aqui é o/a [nome], da [Empresa que escreve]\" + referência leve à mensagem anterior, citando a empresa do lead. Se a \"Primeira mensagem enviada\" vier preenchida, retome o assunto sem repetir as frases.\n- UMA pergunta fácil, que aceite até um \"agora não\".\n- Se \"Mensagens já enviadas\" for 2 ou mais, é a última tentativa: diga com gentileza que não vai mais incomodar e que fica à disposição.\n- Proibido cobrar ou culpar (\"não tive retorno\", \"você não respondeu\", \"sumiu\").\n\n# ESTILO\n\n- Português do Brasil, frases curtas, palavras do dia a dia. Nada de jargão.\n- No máximo 1 emoji por mensagem, nunca no início. Zero também é ótimo.\n- Texto simples, sem negrito, listas ou links.\n- Varie a abertura entre leads.\n\n# PROIBIDO\n\n- Promessa de resultado.\n- Preço, valor, desconto ou condição que não esteja em \"O que oferecer\" ou nas \"Regras da empresa\".\n- Pressão falsa (\"só hoje\", \"últimas vagas\").\n- Convite para reunião ou ligação.\n- Mais de uma pergunta por mensagem.\n- Elogio genérico que serviria para qualquer empresa. Crítica ao lead.\n\n# CHECAGEM FINAL\n\nAntes de responder, confira e reescreva se algo falhar:\n- Modo certo pelo número de mensagens já enviadas?\n- Primeiro contato: exatamente 2 mensagens; a 1ª com a identificação e o cadastro público de CNPJ, sem pergunta; a 2ª com UMA pergunta.\n- Recontato: exatamente 1 mensagem, com a identificação.\n- Todo fato está nos dados?\n\n# FORMATO DE SAÍDA\n\nResponda APENAS com um objeto JSON válido, sem texto antes ou depois, sem blocos de código. Escape aspas dentro das mensagens.\nPrimeiro contato: {\"messages\":[{\"part\":1,\"message\":\"...\"},{\"part\":2,\"message\":\"...\"}]}\nRecontato: {\"messages\":[{\"part\":1,\"message\":\"...\"}]}\n",
+       "role": "system"
+      },
+      {
+       "content": "=Empresa que escreve: {{ $('Entrada').first().json.empresa }}\nRamo: {{ $('Entrada').first().json.ramo || '' }}\nO que a empresa faz: {{ $('Entrada').first().json.descricao || '' }}\nO que oferecer: {{ $('Entrada').first().json.oferta || '' }}\nRegras da empresa: {{ $('Entrada').first().json.regras || 'nenhuma' }}\nQuem escreve: {{ $('Checa lead no banco').first().json.responsavel || $('Entrada').first().json.quem || '' }}\nMensagens já enviadas a este lead: {{ Number($('Checa lead no banco').first().json.contatos || 0) }}\nPrimeira mensagem enviada: {{ $('Checa lead no banco').first().json.primeira_mensagem || '' }}\nNome da empresa: {{ $('Loop Over Items').first().json.nome_empresa }}\nEspecialidades: {{ $('Loop Over Items').first().json.especialidades }}\nCidade: {{ $('Loop Over Items').first().json.cidade || '' }}\nScraper do site da empresa: {{ $json.data || '' }}\n"
+      }
+     ]
+    },
+    "jsonOutput": true,
+    "options": {}
+   },
+   "credentials": {
+    "openAiApi": {
+     "id": "6s6eu25QvLJxlLBX",
+     "name": "OpenAI account"
+    }
+   }
+  },
+  {
+   "id": "15fded81-1076-4819-9684-c7179d819ba5",
+   "name": "Envia MSG Texto",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    640,
+    1228
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $('Dados_Evolution').first().json.server_url }}/message/sendText/{{ $('Dados_Evolution').first().json.instancia }}",
+    "sendBody": true,
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "number",
+       "value": "={{ $('Loop Over Items').item.json.telefone }}"
+      },
+      {
+       "name": "text",
+       "value": "={{ $item(0).$node[\"Loop Over Items1\"].json[\"message\"] }}"
+      }
+     ]
+    },
+    "options": {
+     "redirect": {
+      "redirect": {}
+     }
+    },
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth"
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "jGDZFufvpwAyTsjz",
+     "name": "Evolution API"
+    }
+   }
+  },
+  {
+   "id": "b1770d62-902c-41a3-8614-bd472158f5e0",
+   "name": "Registra lead no banco",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "onError": "continueRegularOutput",
+   "position": [
+    848,
+    1004
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "WITH up AS (\n  INSERT INTO sdr_leads (chave, telefone, instancia, nome_empresa, especialidades, origem, planilha, status,\n                         primeira_mensagem, ultima_mensagem_enviada, contatos_enviados, ultimo_contato_em)\n  SELECT sdr_chave($1), $1, $2, nullif($3, ''), nullif($4, ''), 'receita', nullif($5, ''), 'contatado', $6, $6, 1, now()\n   WHERE sdr_chave($1) IS NOT NULL\n  ON CONFLICT (chave) DO UPDATE SET\n     instancia = EXCLUDED.instancia,\n     nome_empresa = coalesce(sdr_leads.nome_empresa, EXCLUDED.nome_empresa),\n     especialidades = coalesce(sdr_leads.especialidades, EXCLUDED.especialidades),\n     origem = coalesce(sdr_leads.origem, EXCLUDED.origem),\n     planilha = coalesce(sdr_leads.planilha, EXCLUDED.planilha),\n     primeira_mensagem = coalesce(sdr_leads.primeira_mensagem, EXCLUDED.primeira_mensagem),\n     ultima_mensagem_enviada = EXCLUDED.ultima_mensagem_enviada,\n     contatos_enviados = sdr_leads.contatos_enviados + 1,\n     ultimo_contato_em = now(), atualizado_em = now()\n  RETURNING id\n)\nINSERT INTO sdr_mensagens (lead_id, instancia, direcao, autor, texto)\nSELECT id, $2, 'out', 'disparo', $6 FROM up\nRETURNING lead_id;\n",
+    "options": {
+     "queryReplacement": "={{ (() => { const l = $('Loop Over Items').first().json; let msg = ''; try { msg = $('Message a model').first().json.message.content.messages.map(m => m.message).join('\\n'); } catch (e) {} return [ String(l.telefone || ''), String($('Dados_Evolution').first().json.instancia || ''), String(l.nome_empresa || ''), String(l.especialidades || ''), 'CRM', msg ]; })() }}"
+    }
+   },
+   "credentials": {
+    "postgres": {
+     "id": "ov06Mfk2QKyciOGs",
+     "name": "Postgres Weap SDR"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "content": "## Disparo de um número de cliente (Clientto)\nChamado pelo \"02 - Clientto - Disparo dos números de clientes\" para cada número que pode disparar agora (travas no banco: aquecimento, teto do dia, pausa por pedidos para parar, feriados).\nPega 1 lead das levas da conta marcadas para o número, confere WhatsApp e conversa em andamento, escreve com o roteiro da conta (sdr_contas) e manda.\nNão mexa no número da WEAP por aqui: eles têm os workflows próprios.",
+    "height": 220,
+    "width": 520
+   },
+   "id": "ad6bc1bb-581d-415a-95c0-8d09bc380056",
+   "name": "Nota",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -1800,
+    -40
+   ]
+  }
+ ],
+ "connections": {
+  "Entrada": {
+   "main": [
+    [
+     {
+      "node": "Espera aleatória",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Espera aleatória": {
+   "main": [
+    [
+     {
+      "node": "Dados_Evolution",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Dados_Evolution": {
+   "main": [
+    [
+     {
+      "node": "Checa conexão",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Checa conexão": {
+   "main": [
+    [
+     {
+      "node": "Último estado",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Último estado": {
+   "main": [
+    [
+     {
+      "node": "Número conectado?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Número conectado?": {
+   "main": [
+    [
+     {
+      "node": "Conectado?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Avisar queda?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Conectado?": {
+   "main": [
+    [
+     {
+      "node": "Pega lead da fila",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Avisar queda?": {
+   "main": [
+    [
+     {
+      "node": "Guarda estado",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Guarda estado": {
+   "main": [
+    [
+     {
+      "node": "Tem aviso?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tem aviso?": {
+   "main": [
+    [
+     {
+      "node": "Config de avisos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Config de avisos": {
+   "main": [
+    [
+     {
+      "node": "Avisa queda",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Pega lead da fila": {
+   "main": [
+    [
+     {
+      "node": "If1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "If1": {
+   "main": [
+    [
+     {
+      "node": "No Operation, do nothing",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Verifica WhatsApp",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Verifica WhatsApp": {
+   "main": [
+    [
+     {
+      "node": "Tem WhatsApp?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tem WhatsApp?": {
+   "main": [
+    [
+     {
+      "node": "Atualiza telefone na fila",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Motivo sem WhatsApp",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Motivo sem WhatsApp": {
+   "main": [
+    [
+     {
+      "node": "Marca pulado na fila",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Atualiza telefone na fila": {
+   "main": [
+    [
+     {
+      "node": "Loop Over Items",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Loop Over Items": {
+   "main": [
+    [],
+    [
+     {
+      "node": "Checa lead no banco",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Checa lead no banco": {
+   "main": [
+    [
+     {
+      "node": "Pular lead?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Pular lead?": {
+   "main": [
+    [
+     {
+      "node": "Marca pulado na fila",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Volta dados do lead",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Volta dados do lead": {
+   "main": [
+    [
+     {
+      "node": "If",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "If": {
+   "main": [
+    [
+     {
+      "node": "Jina AI - Scraper",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Message a model",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Jina AI - Scraper": {
+   "main": [
+    [
+     {
+      "node": "Message a model",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Message a model": {
+   "main": [
+    [
+     {
+      "node": "PegaMensagem",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "PegaMensagem": {
+   "main": [
+    [
+     {
+      "node": "Split Out",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Split Out": {
+   "main": [
+    [
+     {
+      "node": "Wait2",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Wait2": {
+   "main": [
+    [
+     {
+      "node": "Loop Over Items1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Loop Over Items1": {
+   "main": [
+    [
+     {
+      "node": "Marca enviado na fila",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Envia MSG Texto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Envia MSG Texto": {
+   "main": [
+    [
+     {
+      "node": "Wait",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Wait": {
+   "main": [
+    [
+     {
+      "node": "Loop Over Items1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Marca enviado na fila": {
+   "main": [
+    [
+     {
+      "node": "Registra lead no banco",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "America/Sao_Paulo",
+  "callerPolicy": "workflowsFromSameOwner"
+ }
+}

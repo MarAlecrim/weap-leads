@@ -50,6 +50,7 @@ services:
     ports: ["80:80", "443:443"]
     environment:
       DOMINIO: ${DOMINIO:-leads.weap.com.br}
+      DOMINIO_CLIENTTO: ${DOMINIO_CLIENTTO:-app.clientto.com.br}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy:/data
