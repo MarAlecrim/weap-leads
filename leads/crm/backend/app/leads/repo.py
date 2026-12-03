@@ -425,6 +425,49 @@ def numeros() -> list[dict[str, Any]] | None:
         return None
 
 
+def disparo_dos_clientes() -> dict[str, dict[str, Any]]:
+    """Travas do disparo de cada número de cliente: enviados hoje, limite de hoje (aquecimento),
+    e pausa automática. Vazio sem o SQL
+    n8n/atualizacao-disparo-clientes ou sem o banco do agente."""
+    eng = _engine_agente()
+    if not eng:
+        return {}
+    try:
+        with eng.connect() as c:
+            if not c.execute(
+                text("SELECT to_regprocedure('sdr_limite_hoje(text)') IS NOT NULL")
+            ).scalar():
+                return {}
+            rs = c.execute(
+                text(
+                    """SELECT instancia, sdr_enviados_hoje(instancia) AS enviados_hoje,
+                              sdr_limite_hoje(instancia) AS limite_hoje,
+                              coalesce(pausado_motivo, '') AS pausado
+                         FROM sdr_instancias WHERE conta_id IS NOT NULL"""
+                )
+            ).mappings()
+            return {r["instancia"]: dict(r) for r in rs}
+    except Exception:
+        log.exception("Falha ao ler as travas do disparo")
+        return {}
+
+
+def retomar_disparo(instancia: str) -> bool:
+    """Tira a pausa automática do número. False se ele não estava pausado."""
+    eng = _engine_agente()
+    if not eng:
+        raise SemBancoDoAgente()
+    with eng.begin() as c:
+        r = c.execute(
+            text(
+                """UPDATE sdr_instancias SET pausado_em = NULL, pausado_motivo = NULL
+                    WHERE instancia = :i AND pausado_em IS NOT NULL"""
+            ),
+            {"i": instancia},
+        )
+        return bool(r.rowcount)
+
+
 class SemPermissaoNosNumeros(RuntimeError):
     """O usuário do CRM ainda não pode mudar sdr_instancias (falta o SQL da tela de números)."""
 

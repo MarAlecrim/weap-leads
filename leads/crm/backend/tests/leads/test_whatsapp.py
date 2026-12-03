@@ -128,6 +128,16 @@ def test_conecta_numero_pelo_qr_code(
     assert [(n["instancia"], n["estado"], n["pendente"]) for n in lista] == [
         (inst, "conectado", False)
     ]
+    # o número novo começa aquecendo: 20 contatos no primeiro dia
+    assert (
+        lista[0]["enviados_hoje"],
+        lista[0]["limite_hoje"],
+        lista[0]["pausado"],
+    ) == (
+        0,
+        20,
+        "",
+    )
     # desconectar mantém o cadastro
     r = client.post(f"{API}/whatsapp/{inst}/desconectar", headers=h)
     assert r.json()["estado"] == "desconectado"
@@ -180,3 +190,57 @@ def test_precisa_aceitar_o_aviso(client: TestClient, cenario: dict[str, Any]) ->
     assert r.status_code == 422
     assert "aceite" in r.json()["detail"]
     assert cenario["evo"].criadas == []
+
+
+def test_pausa_automatica_e_a_weap_retoma(
+    client: TestClient,
+    cenario: dict[str, Any],
+    superuser_token_headers: dict[str, str],
+) -> None:
+    h, evo = cenario["h"], cenario["evo"]
+    inst = client.post(
+        f"{API}/whatsapp/",
+        headers=h,
+        json={"responsavel": "Dono", "aviso": "41999990000", "aceite": True},
+    ).json()["instancia"]
+    evo.estados[inst] = "conectado"
+    client.get(f"{API}/whatsapp/{inst}/qr", headers=h)
+    eng = create_engine(URL)
+    with eng.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO sdr_leads (chave, telefone, instancia) "
+                "SELECT '554177770' || n, '554177770' || n, :i FROM generate_series(1, 3) n"
+            ),
+            {"i": inst},
+        )
+        c.execute(
+            text(
+                "INSERT INTO sdr_descadastro (chave, origem) "
+                "SELECT '554177770' || n, 'opt_out' FROM generate_series(1, 3) n"
+            )
+        )
+        c.execute(text("SELECT count(*) FROM sdr_clientes_para_disparar()"))
+    try:
+        n = client.get(f"{API}/whatsapp/", headers=h).json()[0]
+        assert n["pausado"] == "3 pedidos para parar nas últimas 24 horas"
+        # o cliente não retoma; a WEAP vê a pausa em Admin → Números e retoma
+        r = client.post(f"{API}/leads/numeros/{inst}/retomar", headers=h)
+        assert r.status_code in (401, 403)
+        todos = client.get(
+            f"{API}/leads/numeros?todas=true", headers=superuser_token_headers
+        ).json()
+        assert next(x for x in todos if x["instancia"] == inst)["pausado"]
+        r = client.post(
+            f"{API}/leads/numeros/{inst}/retomar", headers=superuser_token_headers
+        )
+        assert r.status_code == 204
+        assert client.get(f"{API}/whatsapp/", headers=h).json()[0]["pausado"] == ""
+        r = client.post(
+            f"{API}/leads/numeros/{inst}/retomar", headers=superuser_token_headers
+        )
+        assert r.status_code == 422
+    finally:
+        with eng.begin() as c:
+            c.execute(text("DELETE FROM sdr_descadastro WHERE chave LIKE '554177770%'"))
+            c.execute(text("DELETE FROM sdr_leads WHERE chave LIKE '554177770%'"))

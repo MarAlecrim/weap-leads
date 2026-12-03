@@ -117,6 +117,10 @@ class Numero(BaseModel):
     ativo: bool
     ufs: list[str]
     conta: str = ""
+    # travas do disparo (só números de clientes)
+    enviados_hoje: int | None = None
+    limite_hoje: int | None = None
+    pausado: str = ""
 
 
 class Conexoes(BaseModel):
@@ -390,8 +394,20 @@ def numeros(session: SessionDep, u: CurrentUser, todas: bool = False) -> Any:
     m = contas.mapa(session)
     if todas and e_admin_weap(u):
         nomes = {c.id: c.nome for c in session.exec(select(Conta)).all()}
+        travas = repo.disparo_dos_clientes()
+
+        def trava(i: str) -> dict[str, Any]:
+            t = travas.get(i)
+            if not t:
+                return {}
+            return {k: t[k] for k in ("enviados_hoje", "limite_hoje", "pausado")}
+
         return [
-            Numero(**n, conta=nomes.get(contas.do_numero(m, n["instancia"]), ""))
+            Numero(
+                **n,
+                conta=nomes.get(contas.do_numero(m, n["instancia"]), ""),
+                **trava(n["instancia"]),
+            )
             for n in r
         ]
     return [Numero(**n) for n in r if contas.do_numero(m, n["instancia"]) == u.conta_id]
@@ -425,6 +441,22 @@ def alterar_numero(instancia: str, dados: NumeroDados) -> None:
     """Muda estados, responsável, celular de aviso e ligado/desligado de um número (só administrador)."""
     d = _limpa_numero(dados.model_copy(update={"instancia": instancia}))
     _salva(d, novo=False)
+
+
+@router.post(
+    "/numeros/{instancia}/retomar",
+    status_code=204,
+    dependencies=[Depends(get_current_weap_admin)],
+)
+def retomar_disparo(instancia: str) -> None:
+    """Tira a pausa automática do disparo de um número de cliente (só administrador da WEAP)."""
+    try:
+        if not repo.retomar_disparo(instancia):
+            raise HTTPException(status_code=422, detail="Esse número não está pausado.")
+    except repo.SemBancoDoAgente:
+        raise HTTPException(
+            status_code=503, detail="O CRM ainda não está ligado ao banco do disparo."
+        )
 
 
 @router.get(

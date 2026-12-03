@@ -45,6 +45,26 @@ const SITUACAO: Record<string, { texto: string; cor: string }> = {
   "não achado": { texto: "Não achado na Evolution", cor: "bg-red-500" },
 }
 
+/** Travas do disparo do número: quanto já mandou hoje, o limite (aquecimento) e a pausa automática. */
+function DisparoHoje({ n }: { n: MeuNumero }) {
+  if (n.pausado)
+    return (
+      <div className="max-w-56 text-sm">
+        <span className="font-medium text-destructive">Pausado</span>
+        <div className="text-xs text-muted-foreground">
+          {n.pausado}. Fale com a WEAP para retomar.
+        </div>
+      </div>
+    )
+  if (n.limite_hoje === null || n.limite_hoje === undefined)
+    return <span className="text-muted-foreground">—</span>
+  return (
+    <span className="text-sm">
+      {n.enviados_hoje ?? 0} de {n.limite_hoje}
+    </span>
+  )
+}
+
 function Situacao({ estado }: { estado: string }) {
   if (!estado) return <span className="text-muted-foreground">—</span>
   const s = SITUACAO[estado] ?? { texto: estado, cor: "bg-muted-foreground" }
@@ -230,6 +250,9 @@ export function Whatsapp() {
     queryFn: () => WhatsappService.meusNumeros(),
     refetchInterval: 30000,
   })
+  const comTravas = !!numeros?.some(
+    (n) => n.pausado || (n.limite_hoje !== null && n.limite_hoje !== undefined),
+  )
   const atualiza = () => {
     qc.invalidateQueries({ queryKey: ["whatsapp"] })
     qc.invalidateQueries({ queryKey: ["numeros"] })
@@ -333,6 +356,7 @@ export function Whatsapp() {
                 <TableHead>Responsável</TableHead>
                 <TableHead>Aviso de lead</TableHead>
                 <TableHead>Situação</TableHead>
+                {comTravas && <TableHead>Disparo hoje</TableHead>}
                 <TableHead />
               </TableRow>
             </TableHeader>
@@ -350,6 +374,11 @@ export function Whatsapp() {
                   <TableCell>
                     <Situacao estado={n.estado} />
                   </TableCell>
+                  {comTravas && (
+                    <TableCell>
+                      <DisparoHoje n={n} />
+                    </TableCell>
+                  )}
                   <TableCell>{acoes(n)}</TableCell>
                 </TableRow>
               ))}

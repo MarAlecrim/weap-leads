@@ -39,6 +39,10 @@ class MeuNumero(BaseModel):
     # conectado, conectando, desconectado, não achado, aguardando (QR ainda não lido) ou "" (sem Evolution)
     estado: str
     pendente: bool = False
+    # travas do disparo (só números de clientes): enviados hoje, limite de hoje e pausa automática
+    enviados_hoje: int | None = None
+    limite_hoje: int | None = None
+    pausado: str = ""
 
 
 class NovoNumero(BaseModel):
@@ -130,17 +134,25 @@ def meus_numeros(session: SessionDep, u: Admin) -> Any:
     def situacao(i: str) -> str:
         return estados.get(i, "não achado") if cx["configurado"] else ""
 
-    out = [
-        MeuNumero(
-            instancia=n["instancia"],
-            numero=n["numero"],
-            responsavel=n["responsavel"],
-            aviso=n["aviso"],
-            estado=situacao(n["instancia"]),
+    travas = repo.disparo_dos_clientes() if u.conta_id != CONTA_WEAP else {}
+    out = []
+    for n in repo.numeros() or []:
+        if contas.do_numero(m, n["instancia"]) != u.conta_id:
+            continue
+        st = situacao(n["instancia"])
+        t = travas.get(n["instancia"])
+        out.append(
+            MeuNumero(
+                instancia=n["instancia"],
+                numero=n["numero"],
+                responsavel=n["responsavel"],
+                aviso=n["aviso"],
+                estado=st,
+                enviados_hoje=t["enviados_hoje"] if t else None,
+                limite_hoje=t["limite_hoje"] if t else None,
+                pausado=t["pausado"] if t else "",
+            )
         )
-        for n in repo.numeros() or []
-        if contas.do_numero(m, n["instancia"]) == u.conta_id
-    ]
     for p in session.exec(
         select(WhatsappPendente).where(WhatsappPendente.conta_id == u.conta_id)
     ).all():

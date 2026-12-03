@@ -238,6 +238,49 @@ function Conexao({ estado }: { estado?: string }) {
   )
 }
 
+/** Situação do disparo de um número de cliente: pausa automática (com o botão de retomar) ou
+ * quanto mandou hoje do limite do aquecimento. Número da WEAP não tem trava: não mostra nada. */
+function TravaDoDisparo({ n }: { n: Numero }) {
+  const qc = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
+  const retomar = useMutation({
+    mutationFn: () => LeadsService.retomarDisparo({ instancia: n.instancia }),
+    onSuccess: () => {
+      showSuccessToast("Disparo retomado.")
+      qc.invalidateQueries({ queryKey: ["numeros"] })
+    },
+    onError: (e: unknown) => {
+      const detalhe = (e as { body?: { detail?: unknown } })?.body?.detail
+      showErrorToast(
+        typeof detalhe === "string" ? detalhe : "Não foi possível retomar.",
+      )
+    },
+  })
+  if (n.pausado)
+    return (
+      <div className="mt-1 flex max-w-56 flex-col items-start gap-1">
+        <Badge variant="destructive" title={n.pausado}>
+          Disparo pausado
+        </Badge>
+        <span className="text-xs text-muted-foreground">{n.pausado}</span>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={retomar.isPending}
+          onClick={() => retomar.mutate()}
+        >
+          Retomar
+        </Button>
+      </div>
+    )
+  if (n.limite_hoje === null || n.limite_hoje === undefined) return null
+  return (
+    <div className="mt-1 text-xs text-muted-foreground">
+      {n.enviados_hoje ?? 0} de {n.limite_hoje} hoje
+    </div>
+  )
+}
+
 /** Números de WhatsApp do disparo: estados, responsável, celular de aviso e ligado/desligado. */
 export function Numeros() {
   const { data: numeros, isLoading } = useQuery({
@@ -328,6 +371,7 @@ export function Numeros() {
                     <Badge variant={n.ativo ? "default" : "secondary"}>
                       {n.ativo ? "Ligado" : "Desligado"}
                     </Badge>
+                    <TravaDoDisparo n={n} />
                   </TableCell>
                   {conexao?.configurado && (
                     <TableCell>
