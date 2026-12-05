@@ -95,7 +95,6 @@ function Usuarios() {
 const ABAS_WEAP = [
   { valor: "usuarios", titulo: "Usuários", Componente: Usuarios },
   { valor: "contas", titulo: "Contas", Componente: Contas },
-  { valor: "whatsapp", titulo: "Conectar WhatsApp", Componente: Whatsapp },
   { valor: "numeros", titulo: "Números de WhatsApp", Componente: Numeros },
   { valor: "nichos", titulo: "Nichos da busca", Componente: Nichos },
   { valor: "descadastro", titulo: "Descadastro", Componente: Descadastro },
@@ -111,7 +110,9 @@ function Admin() {
   const { aba } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   const abas = eAdminWeap(user) ? ABAS_WEAP : ABAS_CLIENTE
-  const atual = abas.some((a) => a.valor === aba) ? aba : abas[0].valor
+  // a WEAP conecta o WhatsApp dentro de "Números de WhatsApp" (link antigo ?aba=whatsapp vai para lá)
+  const pedida = aba === "whatsapp" && eAdminWeap(user) ? "numeros" : aba
+  const atual = abas.some((a) => a.valor === pedida) ? pedida : abas[0].valor
   return (
     <div className="flex flex-col gap-6">
       <div>

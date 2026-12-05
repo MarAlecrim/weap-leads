@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Plus, QrCode, Unplug, X } from "lucide-react"
+import { Plus, QrCode, Trash2, Unplug, X } from "lucide-react"
 import { useEffect, useState } from "react"
 
 import { type MeuNumero, WhatsappService } from "@/client"
@@ -26,7 +26,7 @@ import {
 import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 
-function fone(v: string) {
+export function fone(v: string) {
   const d = v.replace(/\D/g, "").replace(/^55/, "")
   if (d.length < 10) return v
   return `(${d.slice(0, 2)}) ${d.slice(2, -4)}-${d.slice(-4)}`
@@ -77,7 +77,7 @@ function Situacao({ estado }: { estado: string }) {
 }
 
 /** Mostra o QR code e pergunta a situação a cada 4 s até o celular ler. */
-function LerQr({
+export function LerQr({
   instancia,
   qrInicial,
   onConectou,
@@ -128,7 +128,7 @@ function LerQr({
   )
 }
 
-function NovoNumero({ onFechar }: { onFechar: () => void }) {
+export function NovoNumero({ onFechar }: { onFechar: () => void }) {
   const { user } = useAuth()
   const [responsavel, setResponsavel] = useState(user?.full_name ?? "")
   const [aviso, setAviso] = useState("")
@@ -240,11 +240,170 @@ function NovoNumero({ onFechar }: { onFechar: () => void }) {
   )
 }
 
+/** Botões de um número: QR code (ainda não conectou ou caiu), desconectar e excluir.
+ * Usado na aba WhatsApp (cliente) e na aba Números de WhatsApp (WEAP). Sem `n`, só o excluir. */
+export function AcoesDoNumero({
+  n,
+  instancia,
+  rotulo,
+  onLerQr,
+}: {
+  n?: MeuNumero
+  instancia?: string
+  rotulo: string
+  onLerQr: (instancia: string) => void
+}) {
+  const inst = n?.instancia ?? instancia ?? ""
+  const { showSuccessToast, showErrorToast } = useCustomToast()
+  const qc = useQueryClient()
+  const atualiza = () => {
+    qc.invalidateQueries({ queryKey: ["whatsapp"] })
+    qc.invalidateQueries({ queryKey: ["numeros"] })
+  }
+  const desconectar = useMutation({
+    mutationFn: () => WhatsappService.desconectarNumero({ instancia: inst }),
+    onSuccess: () => {
+      showSuccessToast("Número desconectado.")
+      atualiza()
+    },
+    onError: (e) => showErrorToast(detalhe(e, "Não foi possível desconectar.")),
+  })
+  const excluir = useMutation({
+    mutationFn: () => WhatsappService.excluirNumero({ instancia: inst }),
+    onSuccess: () => {
+      if (!n?.pendente) showSuccessToast("Número excluído.")
+      atualiza()
+    },
+    onError: (e) => showErrorToast(detalhe(e, "Não foi possível excluir.")),
+  })
+
+  if (n?.pendente)
+    return (
+      <div className="flex justify-end gap-1">
+        <Button variant="outline" size="sm" onClick={() => onLerQr(inst)}>
+          <QrCode /> QR code
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={`Cancelar ${inst}`}
+          title="Cancelar"
+          disabled={excluir.isPending}
+          onClick={() => excluir.mutate()}
+        >
+          <X />
+        </Button>
+      </div>
+    )
+  const estado = n?.estado ?? ""
+  return (
+    <div className="flex justify-end gap-1">
+      {n && estado === "conectado" && (
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={desconectar.isPending}
+          onClick={() => {
+            if (
+              window.confirm(
+                `Desconectar ${rotulo}? O disparo e o agente param de usar esse número até você conectar de novo.`,
+              )
+            )
+              desconectar.mutate()
+          }}
+        >
+          <Unplug /> Desconectar
+        </Button>
+      )}
+      {n &&
+        estado !== "conectado" &&
+        estado !== "" &&
+        estado !== "não achado" && (
+          <Button variant="outline" size="sm" onClick={() => onLerQr(inst)}>
+            <QrCode /> Reconectar
+          </Button>
+        )}
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={`Excluir ${inst}`}
+        title="Excluir número"
+        className="text-destructive hover:text-destructive"
+        disabled={excluir.isPending}
+        onClick={() => {
+          if (
+            window.confirm(
+              `Excluir ${rotulo}? O número sai do disparo e do agente e é apagado da Evolution. As conversas que já aconteceram continuam no CRM. Não dá para desfazer: para usar de novo, conecte o número outra vez.`,
+            )
+          )
+            excluir.mutate()
+        }}
+      >
+        <Trash2 />
+      </Button>
+    </div>
+  )
+}
+
+/** Janela do QR code de um número que já existe (pendente ou desconectado). */
+export function DialogoLerQr({
+  instancia,
+  onFechar,
+}: {
+  instancia: string | null
+  onFechar: () => void
+}) {
+  const { showSuccessToast } = useCustomToast()
+  const qc = useQueryClient()
+  return (
+    <Dialog open={instancia !== null} onOpenChange={(v) => !v && onFechar()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Ler o QR code</DialogTitle>
+          <DialogDescription>{instancia}</DialogDescription>
+        </DialogHeader>
+        {instancia && (
+          <LerQr
+            instancia={instancia}
+            onConectou={() => {
+              showSuccessToast("WhatsApp conectado.")
+              qc.invalidateQueries({ queryKey: ["whatsapp"] })
+              qc.invalidateQueries({ queryKey: ["numeros"] })
+              onFechar()
+            }}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Janela de conectar um número novo (dados, aviso de bloqueio e QR code). */
+export function DialogoNovoNumero({
+  aberto,
+  onFechar,
+}: {
+  aberto: boolean
+  onFechar: () => void
+}) {
+  return (
+    <Dialog open={aberto} onOpenChange={(v) => !v && onFechar()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Conectar número</DialogTitle>
+          <DialogDescription>
+            O número entra na sua conta assim que o QR code for lido.
+          </DialogDescription>
+        </DialogHeader>
+        {aberto && <NovoNumero onFechar={onFechar} />}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 export function Whatsapp() {
   const [novo, setNovo] = useState(false)
   const [lendo, setLendo] = useState<string | null>(null)
-  const { showSuccessToast, showErrorToast } = useCustomToast()
-  const qc = useQueryClient()
   const { data: numeros, isLoading } = useQuery({
     queryKey: ["whatsapp"],
     queryFn: () => WhatsappService.meusNumeros(),
@@ -253,86 +412,13 @@ export function Whatsapp() {
   const comTravas = !!numeros?.some(
     (n) => n.pausado || (n.limite_hoje !== null && n.limite_hoje !== undefined),
   )
-  const atualiza = () => {
-    qc.invalidateQueries({ queryKey: ["whatsapp"] })
-    qc.invalidateQueries({ queryKey: ["numeros"] })
-  }
-  const desconectar = useMutation({
-    mutationFn: (instancia: string) =>
-      WhatsappService.desconectarNumero({ instancia }),
-    onSuccess: () => {
-      showSuccessToast("Número desconectado.")
-      atualiza()
-    },
-    onError: (e) => showErrorToast(detalhe(e, "Não foi possível desconectar.")),
-  })
-  const cancelar = useMutation({
-    mutationFn: (instancia: string) =>
-      WhatsappService.cancelarConexao({ instancia }),
-    onSuccess: atualiza,
-    onError: (e) => showErrorToast(detalhe(e, "Não foi possível cancelar.")),
-  })
-
-  const acoes = (n: MeuNumero) => {
-    if (n.pendente)
-      return (
-        <div className="flex justify-end gap-1">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setLendo(n.instancia)}
-          >
-            <QrCode /> QR code
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={`Cancelar ${n.instancia}`}
-            onClick={() => cancelar.mutate(n.instancia)}
-          >
-            <X />
-          </Button>
-        </div>
-      )
-    if (n.estado === "conectado")
-      return (
-        <div className="flex justify-end">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              if (
-                window.confirm(
-                  `Desconectar ${fone(n.numero) || n.instancia}? O disparo e o agente param de usar esse número até você conectar de novo.`,
-                )
-              )
-                desconectar.mutate(n.instancia)
-            }}
-          >
-            <Unplug /> Desconectar
-          </Button>
-        </div>
-      )
-    if (n.estado === "" || n.estado === "não achado") return null
-    return (
-      <div className="flex justify-end">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setLendo(n.instancia)}
-        >
-          <QrCode /> Reconectar
-        </Button>
-      </div>
-    )
-  }
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold tracking-tight">
-            Conectar WhatsApp
+            Números de WhatsApp
           </h2>
           <p className="text-muted-foreground">
             Conecte o número lendo o QR code com o celular. O agente de IA passa
@@ -379,42 +465,21 @@ export function Whatsapp() {
                       <DisparoHoje n={n} />
                     </TableCell>
                   )}
-                  <TableCell>{acoes(n)}</TableCell>
+                  <TableCell>
+                    <AcoesDoNumero
+                      n={n}
+                      rotulo={fone(n.numero) || n.instancia}
+                      onLerQr={setLendo}
+                    />
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </div>
       )}
-      <Dialog open={novo} onOpenChange={setNovo}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Conectar número</DialogTitle>
-            <DialogDescription>
-              O número entra na sua conta assim que o QR code for lido.
-            </DialogDescription>
-          </DialogHeader>
-          {novo && <NovoNumero onFechar={() => setNovo(false)} />}
-        </DialogContent>
-      </Dialog>
-      <Dialog open={lendo !== null} onOpenChange={(v) => !v && setLendo(null)}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Ler o QR code</DialogTitle>
-            <DialogDescription>{lendo}</DialogDescription>
-          </DialogHeader>
-          {lendo && (
-            <LerQr
-              instancia={lendo}
-              onConectou={() => {
-                showSuccessToast("WhatsApp conectado.")
-                atualiza()
-                setLendo(null)
-              }}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      <DialogoNovoNumero aberto={novo} onFechar={() => setNovo(false)} />
+      <DialogoLerQr instancia={lendo} onFechar={() => setLendo(null)} />
     </div>
   )
 }

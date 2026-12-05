@@ -35,6 +35,8 @@ function Conversas() {
   const navigate = Route.useNavigate()
   const [soEsperando, setSoEsperando] = useState(true)
   const [instancia, setInstancia] = useState("")
+  // por padrão esconde os perdidos (sem interesse, robô, pediu para sair)
+  const [etapa, setEtapa] = useState("sem_perdidos")
   const [busca, setBusca] = useState("")
   const [cardAberto, setCardAberto] = useState(false)
 
@@ -44,9 +46,9 @@ function Conversas() {
     staleTime: 5 * 60_000,
   })
   const { data, isLoading } = useQuery({
-    queryKey: ["conversas", soEsperando, instancia, busca],
+    queryKey: ["conversas", soEsperando, instancia, busca, etapa],
     queryFn: () =>
-      ConversasService.conversas({ soEsperando, instancia, busca }),
+      ConversasService.conversas({ soEsperando, instancia, busca, etapa }),
     refetchInterval: 10_000,
   })
   const { data: ficha, isLoading: carregandoFicha } = useQuery({
@@ -108,7 +110,22 @@ function Conversas() {
                 </option>
               ))}
             </select>
+            <select
+              aria-label="Etapa"
+              className={selectCls}
+              value={etapa}
+              onChange={(e) => setEtapa(e.target.value)}
+            >
+              <option value="sem_perdidos">Sem os perdidos</option>
+              <option value="">Todas as etapas</option>
+              {opcoes?.etapas.map((e) => (
+                <option key={e.id} value={e.id}>
+                  Só {e.nome.toLowerCase()}
+                </option>
+              ))}
+            </select>
             <Input
+              className="col-span-2"
               placeholder="Buscar empresa ou fone"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}

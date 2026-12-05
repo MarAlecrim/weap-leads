@@ -6,7 +6,7 @@ escolhida (view receita.perfil_oferta, montada a partir de receita.clientes_weap
 
 import logging
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from typing import Any
@@ -543,6 +543,27 @@ def salvar_numero(dados: dict[str, Any], novo: bool) -> bool:
                 p,
             )
             return bool(r.rowcount)
+    except ProgrammingError as e:
+        if "permission denied" in str(e).lower():
+            raise SemPermissaoNosNumeros() from e
+        raise
+
+
+def apagar_numero(instancia: str, antes_de_gravar: Callable[[], None]) -> bool:
+    """Apaga o número de sdr_instancias. `antes_de_gravar` roda depois do DELETE e antes do commit
+    (apaga na Evolution): se ele falhar, o número fica no banco. Devolve False se não existia."""
+    eng = _engine_agente()
+    if not eng:
+        raise SemBancoDoAgente()
+    try:
+        with eng.begin() as c:
+            r = c.execute(
+                text("DELETE FROM sdr_instancias WHERE instancia = :i"), {"i": instancia}
+            )
+            if not r.rowcount:
+                return False
+            antes_de_gravar()
+            return True
     except ProgrammingError as e:
         if "permission denied" in str(e).lower():
             raise SemPermissaoNosNumeros() from e
