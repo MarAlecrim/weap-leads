@@ -8,6 +8,7 @@ import { Columns3, Download } from "lucide-react"
 import { useEffect, useState } from "react"
 
 import { type Lead, LeadsService } from "@/client"
+import { Aguarde } from "@/components/Common/Aguarde"
 import {
   baixarPlanilha,
   corDaNota,
@@ -155,6 +156,7 @@ function Busca() {
     linhas.length > 0 && linhas.every((l) => marcados.includes(l.cnpj))
 
   const buscar = () => {
+    if (isFetching) return
     setFiltros(rascunho)
     setPagina(1)
     setMarcados([])
@@ -214,9 +216,6 @@ function Busca() {
               ? "Buscando…"
               : `${numero.format(total)} empresas`}
         </strong>
-        {isFetching && !isLoading && (
-          <span className="text-sm text-muted-foreground">atualizando…</span>
-        )}
         {fila && (
           <span className="text-sm text-muted-foreground">
             Fila do disparo: {numero.format(fila.aguardando)} aguardando ·{" "}
@@ -493,6 +492,16 @@ function Busca() {
           Próxima
         </Button>
       </div>
+
+      <Aguarde
+        aberto={isFetching || baixando}
+        titulo={baixando ? "Gerando a planilha…" : "Buscando leads…"}
+        detalhe={
+          baixando
+            ? "Assim que ficar pronta, o download começa sozinho."
+            : "Aguarde: a lista aparece assim que a busca terminar."
+        }
+      />
 
       <Ficha
         cnpj={aberto}

@@ -6,6 +6,8 @@ escolhida (view receita.perfil_oferta, montada a partir de receita.clientes_weap
 
 import logging
 import re
+import threading
+import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
@@ -151,12 +153,25 @@ def _where(f: Filtros, s: Session) -> tuple[str, dict[str, Any]]:
         w.append("e.municipio = :cidade")
         p["cidade"] = f.cidade
     if f.bairro:
-        w.append("unaccent(e.bairro) ILIKE unaccent(:bairro)")
+        if notas.tem_sem_acento(s):
+            # receita.sem_acento tem índice de trigramas: não lê a tabela toda
+            w.append("receita.sem_acento(e.bairro) ILIKE receita.sem_acento(:bairro)")
+        else:
+            w.append("unaccent(e.bairro) ILIKE unaccent(:bairro)")
         p["bairro"] = f"%{f.bairro}%"
     if f.nome:
-        w.append(
-            "(unaccent(e.nome_fantasia) ILIKE unaccent(:nome) OR unaccent(emp.razao_social) ILIKE unaccent(:nome))"
-        )
+        if notas.tem_sem_acento(s):
+            # cada lado usa o índice da sua tabela (um OR entre as duas tabelas lia tudo)
+            w.append(
+                "(e.cnpj IN (SELECT x.cnpj FROM receita.estabelecimentos x"
+                " WHERE receita.sem_acento(x.nome_fantasia) ILIKE receita.sem_acento(:nome))"
+                " OR e.cnpj_basico IN (SELECT y.cnpj_basico FROM receita.empresas y"
+                " WHERE receita.sem_acento(y.razao_social) ILIKE receita.sem_acento(:nome)))"
+            )
+        else:
+            w.append(
+                "(unaccent(e.nome_fantasia) ILIKE unaccent(:nome) OR unaccent(emp.razao_social) ILIKE unaccent(:nome))"
+            )
         p["nome"] = f"%{f.nome}%"
     faixas = {
         "mei": "coalesce(si.mei, false)",
@@ -741,53 +756,148 @@ def _consulta(s: Session, f: Filtros, w: str, limite: str) -> tuple[str, str | N
     )
 
 
+def _juntas(where: str) -> str:
+    """Só junta as tabelas que os filtros usam (cada junção a mais custa caro
+    quando passam muitas empresas)."""
+    juntas = []
+    if "e." in where or "emp." in where or "si." in where:
+        juntas.append("JOIN receita.estabelecimentos e ON e.cnpj = n.cnpj")
+    if "emp." in where or "si." in where:
+        juntas.append("JOIN receita.empresas emp ON emp.cnpj_basico = e.cnpj_basico")
+    if "si." in where:
+        juntas.append("LEFT JOIN receita.simples si ON si.cnpj_basico = e.cnpj_basico")
+    return " ".join(juntas)
+
+
+def _so_os_usados(where: str, p: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in p.items() if f":{k}" in where}
+
+
+# Até quantas empresas na busca vale juntar as que passam nos filtros e ordenar
+# (ver _pagina_com_notas). Acima disso, andar no índice da nota acha a página antes.
+FILTRAR_ANTES_ATE = 60_000
+
+# Contagem guardada por alguns minutos: trocar de página não conta tudo de novo.
+_CONTAGENS: dict[tuple[Any, ...], tuple[float, int]] = {}
+CONTAGEM_VALE = 300  # segundos
+_contagens_trava = threading.Lock()
+
+
+def _chave_contagem(sql: str, p: dict[str, Any]) -> tuple[Any, ...]:
+    return (
+        sql,
+        tuple(sorted((k, repr(v)) for k, v in p.items())),
+    )
+
+
+def _contar(s: Session, sql: str, p: dict[str, Any]) -> int:
+    chave = _chave_contagem(sql, p)
+    agora = time.monotonic()
+    with _contagens_trava:
+        guardada = _CONTAGENS.get(chave)
+    if guardada and agora - guardada[0] < CONTAGEM_VALE:
+        return guardada[1]
+    total = int(s.execute(text(sql), p).scalar_one())
+    with _contagens_trava:
+        if len(_CONTAGENS) > 500:
+            _CONTAGENS.clear()
+        _CONTAGENS[chave] = (agora, total)
+    return total
+
+
 def _total(s: Session, f: Filtros, w: str, p: dict[str, Any], col: str | None) -> int:
     if col is None:
         nota_min = f"WHERE nota >= {int(f.nota_min)}" if f.nota_min else ""
-        return int(
-            s.execute(
-                text(f"SELECT count(*) FROM ({SELECT} WHERE {w}) x {nota_min}"), p
-            ).scalar_one()
-        )
+        return _contar(s, f"SELECT count(*) FROM ({SELECT} WHERE {w}) x {nota_min}", p)
     conds = [] if w == "true" else w.split(" AND ")
     nmin = [f"n.{col} >= {int(f.nota_min)}"] if f.nota_min else []
     if all(c == CELULAR for c in conds):
         # sem filtro além do celular: conta só na tabela de notas (rápido)
         where = " AND ".join((["n.celular"] if conds else []) + nmin) or "true"
-        return int(
-            s.execute(
-                text(f"SELECT count(*) FROM receita.notas n WHERE {where}")
-            ).scalar_one()
-        )
+        return _contar(s, f"SELECT count(*) FROM receita.notas n WHERE {where}", {})
     where = " AND ".join([w.replace(CELULAR, "n.celular"), *nmin])
-    return int(
-        s.execute(
-            text(
-                f"""SELECT count(*) FROM receita.notas n
-                     JOIN receita.estabelecimentos e ON e.cnpj = n.cnpj
-                     JOIN receita.empresas emp ON emp.cnpj_basico = e.cnpj_basico
-                     LEFT JOIN receita.simples si ON si.cnpj_basico = e.cnpj_basico
-                    WHERE {where}"""
-            ),
-            p,
-        ).scalar_one()
+    return _contar(
+        s,
+        f"SELECT count(*) FROM receita.notas n {_juntas(where)} WHERE {where}",
+        _so_os_usados(where, p),
     )
 
 
+def _pagina_com_notas(
+    s: Session, f: Filtros, w: str, p: dict[str, Any], col: str, total: int, pagina: int
+) -> list[dict[str, Any]]:
+    """A página em dois passos: 1) acha os CNPJs da página só com as tabelas que
+    os filtros usam; 2) traz os dados completos (decisor, cidade, atividade...)
+    só desses. Juntar tudo antes de ordenar custava caro com milhares de empresas.
+
+    No passo 1, com muitas empresas o banco anda no índice da nota (da maior para
+    a menor) e para quando junta a página. Com poucas (uma cidade, um nicho),
+    andar no índice faz olhar centenas de milhares até achar 50: aí é melhor
+    juntar primeiro as que passam e ordenar ("+ 0" tira o índice da jogada)."""
+    where = " AND ".join(
+        [w.replace(CELULAR, "n.celular")]
+        + ([f"n.{col} >= {int(f.nota_min)}"] if f.nota_min else [])
+    )
+    nota = f"(n.{col} + 0)" if total <= FILTRAR_ANTES_ATE else f"n.{col}"
+    ordem = "n.data_abertura DESC NULLS LAST, n.cnpj"
+    cnpjs = [
+        r[0]
+        for r in s.execute(
+            text(
+                f"SELECT n.cnpj FROM receita.notas n {_juntas(where)} WHERE {where} "
+                f"ORDER BY {nota} DESC, {ordem} LIMIT :lim OFFSET :off"
+            ),
+            _so_os_usados(where, p)
+            | {
+                "lim": POR_PAGINA * (4 if f.esconder_disparo else 1),
+                "off": (max(pagina, 1) - 1) * POR_PAGINA,
+            },
+        )
+    ]
+    if not cnpjs:
+        return []
+    return [
+        dict(r)
+        for r in s.execute(
+            text(
+                f"{_select_notas(col)} WHERE n.cnpj = ANY(:cnpjs) "
+                f"ORDER BY n.{col} DESC, {ordem}"
+            ),
+            p | {"cnpjs": cnpjs},
+        ).mappings()
+    ]
+
+
 def buscar(s: Session, f: Filtros, pagina: int = 1) -> tuple[list[dict[str, Any]], int]:
+    inicio = time.monotonic()
     f = _so_cnpj(f)
     w, p = _where(f, s)
     p |= _params_base(f, s)
-    sql, col = _consulta(s, f, w, "LIMIT :lim OFFSET :off")
+    col = notas.coluna(s, _oferta(f))
     total = _total(s, f, w, p, col)
-    p |= {
-        "lim": POR_PAGINA * (4 if f.esconder_disparo else 1),
-        "off": (max(pagina, 1) - 1) * POR_PAGINA,
-    }
-    rs = s.execute(text(sql), p).mappings()
-    linhas = _marca([dict(r) for r in rs], f.disparo_de)
+    contou = time.monotonic()
+    if col:
+        rs = _pagina_com_notas(s, f, w, p, col, total, pagina)
+    else:
+        sql, _ = _consulta(s, f, w, "LIMIT :lim OFFSET :off")
+        p |= {
+            "lim": POR_PAGINA * (4 if f.esconder_disparo else 1),
+            "off": (max(pagina, 1) - 1) * POR_PAGINA,
+        }
+        rs = [dict(r) for r in s.execute(text(sql), p).mappings()]
+    leu = time.monotonic()
+    linhas = _marca(rs, f.disparo_de)
     if f.esconder_disparo:
         linhas = [r for r in linhas if not r["no_disparo"]][:POR_PAGINA]
+    fim = time.monotonic()
+    log.info(
+        "busca: %d empresas, contagem %.0f ms, página %.0f ms, disparo %.0f ms, total %.0f ms",
+        total,
+        (contou - inicio) * 1000,
+        (leu - contou) * 1000,
+        (fim - leu) * 1000,
+        (fim - inicio) * 1000,
+    )
     return linhas, total
 
 
