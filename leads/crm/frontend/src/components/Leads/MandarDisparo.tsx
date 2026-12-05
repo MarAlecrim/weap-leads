@@ -34,10 +34,18 @@ type Props = {
   marcados: string[]
   total: number
   onFeito: () => void
+  /** Conta de cliente: só os marcados (não gasta crédito sem querer). */
+  soMarcados?: boolean
 }
 
 /** Botão e confirmação do "Mandar para o disparo": põe os leads na fila do n8n, sem planilha. */
-export function MandarDisparo({ filtros, marcados, total, onFeito }: Props) {
+export function MandarDisparo({
+  filtros,
+  marcados,
+  total,
+  onFeito,
+  soMarcados = false,
+}: Props) {
   const [aberto, setAberto] = useState(false)
   const [quais, setQuais] = useState<"marcados" | "todos">("todos")
   // quem dispara: automático pela regra de estados, ou só os números escolhidos
@@ -99,7 +107,15 @@ export function MandarDisparo({ filtros, marcados, total, onFeito }: Props) {
 
   return (
     <>
-      <Button disabled={!total} onClick={abrir}>
+      <Button
+        disabled={soMarcados ? !marcados.length : !total}
+        title={
+          soMarcados && !marcados.length
+            ? "Marque os leads que quer mandar"
+            : undefined
+        }
+        onClick={abrir}
+      >
         <Send /> Mandar para o disparo
       </Button>
       <Dialog open={aberto} onOpenChange={setAberto}>
@@ -126,19 +142,21 @@ export function MandarDisparo({ filtros, marcados, total, onFeito }: Props) {
                 Só os marcados ({numero.format(marcados.length)})
               </Label>
             </label>
-            <label className="flex items-center gap-2" htmlFor="quais-todos">
-              <input
-                id="quais-todos"
-                type="radio"
-                className="accent-primary"
-                checked={quais === "todos"}
-                onChange={() => setQuais("todos")}
-              />
-              <Label htmlFor="quais-todos" className="font-normal">
-                Todos do filtro, até 3.000 (
-                {numero.format(Math.min(total, 3000))})
-              </Label>
-            </label>
+            {!soMarcados && (
+              <label className="flex items-center gap-2" htmlFor="quais-todos">
+                <input
+                  id="quais-todos"
+                  type="radio"
+                  className="accent-primary"
+                  checked={quais === "todos"}
+                  onChange={() => setQuais("todos")}
+                />
+                <Label htmlFor="quais-todos" className="font-normal">
+                  Todos do filtro, até 3.000 (
+                  {numero.format(Math.min(total, 3000))})
+                </Label>
+              </label>
+            )}
           </div>
           {numeros && numeros.length > 0 && (
             <div className="grid gap-3 border-t pt-3">

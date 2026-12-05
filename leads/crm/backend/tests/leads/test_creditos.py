@@ -70,6 +70,9 @@ def conta(db: Session, client: TestClient) -> Generator[dict[str, Any], None, No
     db.commit()
 
 
+MARCA = ["00000000000000"]  # o repo é trocado nos testes: só precisa ter marcado
+
+
 def _linhas(n: int) -> list[dict[str, Any]]:
     return [
         {
@@ -96,29 +99,43 @@ def test_planilha_gasta_creditos(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     c, h = conta["conta"], conta["h"]
+    # sem marcar nenhum lead, o cliente não baixa nem manda ao disparo
+    for rota in ("planilha", "disparo"):
+        r = client.post(f"{API}/leads/{rota}", headers=h, json={"filtros": {}})
+        assert r.status_code == 422 and "Marque" in r.json()["detail"]
     lotes = [[_linhas(5), _linhas(3)]]
     monkeypatch.setattr(
         repo, "planilha_em_lotes", lambda s, f, cnpjs, **kw: iter(lotes[0])
     )
     # 8 linhas, 5 empresas diferentes: gasta 5
-    r = client.post(f"{API}/leads/planilha", headers=h, json={"filtros": {"uf": "PR"}})
+    r = client.post(
+        f"{API}/leads/planilha",
+        headers=h,
+        json={"filtros": {"uf": "PR"}, "cnpjs": MARCA},
+    )
     assert r.status_code == 200
     assert creditos.usados(db, c.id) == 5
     minha = client.get(f"{API}/contas/minha", headers=h).json()
     assert (minha["leads_mes"], minha["usados_mes"]) == (10, 5)
     # baixar de novo os mesmos leads não gasta
-    r = client.post(f"{API}/leads/planilha", headers=h, json={"filtros": {}})
+    r = client.post(
+        f"{API}/leads/planilha", headers=h, json={"filtros": {}, "cnpjs": MARCA}
+    )
     assert r.status_code == 200
     assert creditos.usados(db, c.id) == 5
     # 12 leads, 7 ainda não pagos: sobram 5, não cabe
     lotes[0] = [_linhas(12)]
-    r = client.post(f"{API}/leads/planilha", headers=h, json={"filtros": {}})
+    r = client.post(
+        f"{API}/leads/planilha", headers=h, json={"filtros": {}, "cnpjs": MARCA}
+    )
     assert r.status_code == 402
     assert "7 leads" in r.json()["detail"] and "5 créditos" in r.json()["detail"]
     assert creditos.usados(db, c.id) == 5
     # 10 leads, 5 novos: cabe certinho
     lotes[0] = [_linhas(10)]
-    r = client.post(f"{API}/leads/planilha", headers=h, json={"filtros": {}})
+    r = client.post(
+        f"{API}/leads/planilha", headers=h, json={"filtros": {}, "cnpjs": MARCA}
+    )
     assert r.status_code == 200
     assert creditos.usados(db, c.id) == 10
     # os pagos aparecem sem borrar
@@ -153,11 +170,13 @@ def test_disparo_nao_cobra_lead_ja_pago(
     # baixou 4 e depois mandou 6 ao disparo (4 deles os mesmos): gasta 4 + 2
     assert (
         client.post(
-            f"{API}/leads/planilha", headers=h, json={"filtros": {}}
+            f"{API}/leads/planilha", headers=h, json={"filtros": {}, "cnpjs": MARCA}
         ).status_code
         == 200
     )
-    r = client.post(f"{API}/leads/disparo", headers=h, json={"filtros": {}})
+    r = client.post(
+        f"{API}/leads/disparo", headers=h, json={"filtros": {}, "cnpjs": MARCA}
+    )
     assert r.status_code == 200, r.text
     assert r.json()["adicionados"] == 6
     assert creditos.usados(db, c.id) == 6
