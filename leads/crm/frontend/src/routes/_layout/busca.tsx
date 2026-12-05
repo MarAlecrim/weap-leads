@@ -52,6 +52,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import useAuth from "@/hooks/useAuth"
+import { CONTA_WEAP } from "@/hooks/useContas"
 import useCustomToast from "@/hooks/useCustomToast"
 
 export const Route = createFileRoute("/_layout/busca")({
@@ -122,6 +123,7 @@ function Busca() {
   const { showErrorToast } = useCustomToast()
   const qc = useQueryClient()
   const { user } = useAuth()
+  const eWeap = (user?.conta_id ?? CONTA_WEAP) === CONTA_WEAP
   const { colunas, alternar } = useColunas()
   const ver = (c: Coluna) => colunas.includes(c)
   const nColunas = 3 + colunas.length
@@ -260,22 +262,26 @@ function Busca() {
           >
             <Download /> Planilha dos marcados ({marcados.length})
           </Button>
-          <Button
-            variant="outline"
-            disabled={!total || baixando}
-            onClick={() => baixar(false)}
-          >
-            <Download />{" "}
-            {baixando
-              ? "Gerando a planilha…"
-              : user?.exporta_tudo
-                ? "Planilha de todos"
-                : "Planilha de todos (até 3.000)"}
-          </Button>
+          {/* cliente só baixa o que marcou: não gasta crédito sem querer */}
+          {eWeap && (
+            <Button
+              variant="outline"
+              disabled={!total || baixando}
+              onClick={() => baixar(false)}
+            >
+              <Download />{" "}
+              {baixando
+                ? "Gerando a planilha…"
+                : user?.exporta_tudo
+                  ? "Planilha de todos"
+                  : "Planilha de todos (até 3.000)"}
+            </Button>
+          )}
           <MandarDisparo
             filtros={filtros ?? filtrosPadrao}
             marcados={marcados}
             total={total}
+            soMarcados={!eWeap}
             onFeito={() => setMarcados([])}
           />
         </div>

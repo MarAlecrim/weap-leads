@@ -240,6 +240,12 @@ def _filtros_do_pedido(
         raise HTTPException(status_code=422, detail="Filtro inválido")
 
 
+def _exige_marcados(u: CurrentUser, pedido: PlanilhaPedido) -> None:
+    """Conta de cliente só tira da base os leads que marcou (não gasta crédito sem querer)."""
+    if u.conta_id != CONTA_WEAP and not pedido.cnpjs:
+        raise HTTPException(status_code=422, detail="Marque os leads que quer usar.")
+
+
 def _linhas_do_pedido(
     session: SessionDep, u: CurrentUser, pedido: PlanilhaPedido
 ) -> list[dict[str, Any]]:
@@ -636,6 +642,7 @@ def mandar_para_disparo(
 ) -> Any:
     """Coloca os leads (marcados ou do filtro, até 3.000) na fila do disparo do n8n.
     Só com números da conta; o cliente sem escolha manda para todos os números ligados dele."""
+    _exige_marcados(u, pedido)
     instancias = _instancias_da_conta(session, u.conta_id, pedido.instancias)
     linhas = _linhas_do_pedido(session, u, pedido)
     candidatos = [r["cnpj"] for r in linhas if r["whatsapp"] and not r["no_disparo"]]
@@ -722,6 +729,7 @@ def planilha(
     não tem celular (a não ser que a busca peça "Tem celular"), com colunas a mais.
     O CSV vai sendo escrito num arquivo temporário (a memória não cresce com a busca);
     os créditos só são conferidos e gastos depois de saber quantos leads saíram."""
+    _exige_marcados(u, pedido)
     f = _filtros_do_pedido(session, u, pedido)
     completa = u.exporta_tudo
     pular = pedido.pular_disparo or u.conta_id != CONTA_WEAP
