@@ -26,10 +26,117 @@ from app.core.db import engine
 log = logging.getLogger(__name__)
 
 TRAVA = 4243  # pg_advisory_lock: um só recálculo por vez, entre os processos
+TRAVA_INDICES = 4244  # idem, para criar os índices da busca por nome e bairro
 CHECAR_A_CADA = 60  # segundos
 
-_estado: dict[str, float | bool] = {"pronta": False, "checado": 0.0}
+_estado: dict[str, float | bool] = {
+    "pronta": False,
+    "checado": 0.0,
+    "sem_acento": False,
+    "sem_acento_checado": 0.0,
+}
 _rodando = threading.Lock()
+_criando_indices = threading.Lock()
+
+# Busca por nome e bairro sem acento. unaccent() não pode ir num índice (não é
+# IMMUTABLE), então a busca usa receita.sem_acento, que pode, com estes índices
+# de trigramas. Criados sozinhos, em segundo plano, sem travar a tabela.
+SEM_ACENTO = """CREATE FUNCTION receita.sem_acento(t text) RETURNS text
+  LANGUAGE sql IMMUTABLE PARALLEL SAFE STRICT
+  AS $$ SELECT public.unaccent('public.unaccent'::regdictionary, t) $$"""
+INDICES = {
+    "est_fantasia_sa_idx": "receita.estabelecimentos USING gin (receita.sem_acento(nome_fantasia) gin_trgm_ops)",
+    "est_bairro_sa_idx": "receita.estabelecimentos USING gin (receita.sem_acento(bairro) gin_trgm_ops)",
+    "emp_razao_sa_idx": "receita.empresas USING gin (receita.sem_acento(razao_social) gin_trgm_ops)",
+}
+
+
+def _indices_prontos(s: Session) -> bool:
+    """A função sem_acento existe e os índices dela estão prontos (válidos)."""
+    return bool(
+        s.execute(
+            text(
+                """SELECT to_regprocedure('receita.sem_acento(text)') IS NOT NULL
+                      AND (SELECT count(*) FROM pg_index i
+                             JOIN pg_class c ON c.oid = i.indexrelid
+                             JOIN pg_namespace n ON n.oid = c.relnamespace
+                            WHERE n.nspname = 'receita' AND c.relname = ANY(:nomes)
+                              AND i.indisvalid) = :qtd"""
+            ),
+            {"nomes": list(INDICES), "qtd": len(INDICES)},
+        ).scalar()
+    )
+
+
+def tem_sem_acento(s: Session) -> bool:
+    """A busca por nome e bairro pode usar receita.sem_acento (e os índices dela)?
+    Se ainda não, começa a criar em segundo plano e a busca usa unaccent()."""
+    agora = time.monotonic()
+    if agora - _estado["sem_acento_checado"] > CHECAR_A_CADA:
+        try:
+            _estado["sem_acento"] = _indices_prontos(s)
+        except Exception:
+            log.exception("não deu para conferir os índices da busca")
+            s.rollback()
+            _estado["sem_acento"] = False
+        _estado["sem_acento_checado"] = agora
+        if not _estado["sem_acento"]:
+            _criar_indices_em_segundo_plano()
+    return bool(_estado["sem_acento"])
+
+
+def _criar_indices_em_segundo_plano() -> None:
+    if _criando_indices.locked():
+        return
+    threading.Thread(target=_criar_indices_seguro, daemon=True).start()
+
+
+def _criar_indices_seguro() -> None:
+    if not _criando_indices.acquire(blocking=False):
+        return
+    try:
+        criar_indices()
+    except Exception:
+        log.exception("criação dos índices da busca falhou")
+    finally:
+        _criando_indices.release()
+
+
+def criar_indices() -> bool:
+    """Cria receita.sem_acento e os índices dela (CONCURRENTLY: a busca e a
+    importação seguem funcionando). Devolve False se outro processo já está criando."""
+    with engine.connect() as c:
+        c = c.execution_options(isolation_level="AUTOCOMMIT")
+        if not c.execute(
+            text("SELECT pg_try_advisory_lock(:t)"), {"t": TRAVA_INDICES}
+        ).scalar():
+            return False
+        try:
+            inicio = time.monotonic()
+            if not c.execute(
+                text("SELECT to_regprocedure('receita.sem_acento(text)') IS NOT NULL")
+            ).scalar():
+                c.execute(text(SEM_ACENTO))
+            for nome, alvo in INDICES.items():
+                invalido = c.execute(
+                    text(
+                        """SELECT NOT i.indisvalid FROM pg_index i
+                             JOIN pg_class x ON x.oid = i.indexrelid
+                             JOIN pg_namespace n ON n.oid = x.relnamespace
+                            WHERE n.nspname = 'receita' AND x.relname = :n"""
+                    ),
+                    {"n": nome},
+                ).scalar()
+                if invalido:  # sobra de uma criação interrompida
+                    c.execute(text(f"DROP INDEX CONCURRENTLY IF EXISTS receita.{nome}"))
+                c.execute(
+                    text(f"CREATE INDEX CONCURRENTLY IF NOT EXISTS {nome} ON {alvo}")
+                )
+            _estado["sem_acento_checado"] = 0.0
+            log.info("índices da busca prontos em %.0f s", time.monotonic() - inicio)
+            return True
+        finally:
+            c.execute(text("SELECT pg_advisory_unlock(:t)"), {"t": TRAVA_INDICES})
 
 
 def _marca(s: Session) -> str:
