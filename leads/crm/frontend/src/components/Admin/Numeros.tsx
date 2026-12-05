@@ -1,8 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Pencil, Plus } from "lucide-react"
+import { Pencil, Plus, QrCode } from "lucide-react"
 import { useState } from "react"
 
-import { LeadsService, type Numero, type NumeroDados } from "@/client"
+import {
+  LeadsService,
+  type Numero,
+  type NumeroDados,
+  WhatsappService,
+} from "@/client"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -25,6 +30,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import useCustomToast from "@/hooks/useCustomToast"
+import { AcoesDoNumero, DialogoLerQr, DialogoNovoNumero } from "./Whatsapp"
 
 const UFS = [
   "AC",
@@ -281,7 +287,8 @@ function TravaDoDisparo({ n }: { n: Numero }) {
   )
 }
 
-/** Números de WhatsApp do disparo: estados, responsável, celular de aviso e ligado/desligado. */
+/** Números de WhatsApp do disparo: conectar pelo QR code, estados, responsável, celular de aviso,
+ * ligado/desligado e excluir. Junta a antiga aba "Conectar WhatsApp". */
 export function Numeros() {
   const { data: numeros, isLoading } = useQuery({
     queryKey: ["numeros", "todas"],
@@ -293,6 +300,16 @@ export function Numeros() {
     queryFn: () => LeadsService.conexaoDosNumeros(),
     refetchInterval: 30_000,
   })
+  // números da WEAP com a situação na Evolution e os que ainda esperam o QR code
+  const { data: meus } = useQuery({
+    queryKey: ["whatsapp"],
+    queryFn: () => WhatsappService.meusNumeros(),
+    refetchInterval: 30_000,
+  })
+  const daWeap = new Map((meus ?? []).map((m) => [m.instancia, m]))
+  const pendentes = (meus ?? []).filter((m) => m.pendente)
+  const [conectando, setConectando] = useState(false)
+  const [lendo, setLendo] = useState<string | null>(null)
   const [editando, setEditando] = useState<{
     dados: NumeroDados
     novo: boolean
@@ -320,14 +337,23 @@ export function Numeros() {
             Números de WhatsApp
           </h2>
           <p className="text-muted-foreground">
-            Quem dispara para cada estado e quem recebe o aviso de lead
-            interessado
+            Conecte o número lendo o QR code, escolha quem dispara para cada
+            estado e quem recebe o aviso de lead interessado
           </p>
         </div>
         {numeros && (
-          <Button onClick={() => setEditando({ dados: vazio, novo: true })}>
-            <Plus /> Adicionar número
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => setConectando(true)}>
+              <QrCode /> Conectar número
+            </Button>
+            <Button
+              variant="outline"
+              title="Cadastrar uma instância que já existe na Evolution"
+              onClick={() => setEditando({ dados: vazio, novo: true })}
+            >
+              <Plus /> Cadastrar instância
+            </Button>
+          </div>
         )}
       </div>
       {isLoading ? null : numeros === null || numeros === undefined ? (
@@ -347,10 +373,31 @@ export function Numeros() {
                 <TableHead>Estados</TableHead>
                 <TableHead>Situação</TableHead>
                 {conexao?.configurado && <TableHead>Conexão</TableHead>}
-                <TableHead className="w-12" />
+                <TableHead />
               </TableRow>
             </TableHeader>
             <TableBody>
+              {pendentes.map((p) => (
+                <TableRow key={p.instancia}>
+                  <TableCell className="font-medium">{p.instancia}</TableCell>
+                  <TableCell />
+                  <TableCell className="text-muted-foreground">—</TableCell>
+                  <TableCell>{p.responsavel}</TableCell>
+                  <TableCell>{fone(p.aviso)}</TableCell>
+                  <TableCell />
+                  <TableCell>
+                    <Badge variant="secondary">Esperando o QR code</Badge>
+                  </TableCell>
+                  {conexao?.configurado && <TableCell />}
+                  <TableCell>
+                    <AcoesDoNumero
+                      n={p}
+                      rotulo={p.instancia}
+                      onLerQr={setLendo}
+                    />
+                  </TableCell>
+                </TableRow>
+              ))}
               {numeros.map((n) => (
                 <TableRow key={n.instancia}>
                   <TableCell className="font-medium">{n.instancia}</TableCell>
@@ -379,14 +426,23 @@ export function Numeros() {
                     </TableCell>
                   )}
                   <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Editar ${n.instancia}`}
-                      onClick={() => editar(n)}
-                    >
-                      <Pencil />
-                    </Button>
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Editar ${n.instancia}`}
+                        title="Editar"
+                        onClick={() => editar(n)}
+                      >
+                        <Pencil />
+                      </Button>
+                      <AcoesDoNumero
+                        n={daWeap.get(n.instancia)}
+                        instancia={n.instancia}
+                        rotulo={fone(n.numero) || n.instancia}
+                        onLerQr={setLendo}
+                      />
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -399,6 +455,11 @@ export function Numeros() {
           Não consegui consultar a Evolution em {conexao.falhas.join(", ")}.
         </p>
       )}
+      <DialogoNovoNumero
+        aberto={conectando}
+        onFechar={() => setConectando(false)}
+      />
+      <DialogoLerQr instancia={lendo} onFechar={() => setLendo(null)} />
       <Dialog
         open={editando !== null}
         onOpenChange={(v) => !v && setEditando(null)}

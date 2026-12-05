@@ -3,7 +3,7 @@
 import type { CancelablePromise } from './core/CancelablePromise';
 import { OpenAPI } from './core/OpenAPI';
 import { request as __request } from './core/request';
-import type { ContasMinhaResponse, ContasLerTermosResponse, ContasLerPrivacidadeResponse, ContasAceitarTermosData, ContasAceitarTermosResponse, ContasMeuRoteiroResponse, ContasSalvarMeuRoteiroData, ContasSalvarMeuRoteiroResponse, ContasListarResponse, ContasCriarData, ContasCriarResponse, ContasAlterarData, ContasAlterarResponse, ConversasConversasData, ConversasConversasResponse, FunilOpcoesResponse, FunilDesempenhoData, FunilDesempenhoResponse, FunilFunilData, FunilFunilResponse, FunilFichaData, FunilFichaResponse, FunilAtualizarData, FunilAtualizarResponse, FunilNovaNotaData, FunilNovaNotaResponse, FunilResponderData, FunilResponderResponse, FunilLigarIaData, FunilLigarIaResponse, LeadsOpcoesResponse, LeadsBuscarData, LeadsBuscarResponse, LeadsClientesResponse, LeadsFilaResponse, LeadsNumerosData, LeadsNumerosResponse, LeadsCriarNumeroData, LeadsCriarNumeroResponse, LeadsConexaoDosNumerosResponse, LeadsAlterarNumeroData, LeadsAlterarNumeroResponse, LeadsRetomarDisparoData, LeadsRetomarDisparoResponse, LeadsNichosResponse, LeadsCriarNichoData, LeadsCriarNichoResponse, LeadsAlterarNichoData, LeadsAlterarNichoResponse, LeadsApagarNichoData, LeadsApagarNichoResponse, LeadsListaDeDescadastroData, LeadsListaDeDescadastroResponse, LeadsDescadastrarData, LeadsDescadastrarResponse, LeadsTirarDoDescadastroData, LeadsTirarDoDescadastroResponse, LeadsFichaData, LeadsFichaResponse, LeadsMandarParaDisparoData, LeadsMandarParaDisparoResponse, LeadsPlanilhaData, LeadsPlanilhaResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, PainelPainelResponse, PrivateCreateUserData, PrivateCreateUserResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse, WhatsappMeusNumerosResponse, WhatsappConectarNumeroData, WhatsappConectarNumeroResponse, WhatsappSituacaoDoNumeroData, WhatsappSituacaoDoNumeroResponse, WhatsappDesconectarNumeroData, WhatsappDesconectarNumeroResponse, WhatsappCancelarConexaoData, WhatsappCancelarConexaoResponse } from './types.gen';
+import type { ContasMinhaResponse, ContasLerTermosResponse, ContasLerPrivacidadeResponse, ContasAceitarTermosData, ContasAceitarTermosResponse, ContasMeuRoteiroResponse, ContasSalvarMeuRoteiroData, ContasSalvarMeuRoteiroResponse, ContasListarResponse, ContasCriarData, ContasCriarResponse, ContasAlterarData, ContasAlterarResponse, ConversasConversasData, ConversasConversasResponse, FunilOpcoesResponse, FunilDesempenhoData, FunilDesempenhoResponse, FunilFunilData, FunilFunilResponse, FunilFichaData, FunilFichaResponse, FunilAtualizarData, FunilAtualizarResponse, FunilNovaNotaData, FunilNovaNotaResponse, FunilResponderData, FunilResponderResponse, FunilLigarIaData, FunilLigarIaResponse, LeadsOpcoesResponse, LeadsBuscarData, LeadsBuscarResponse, LeadsClientesResponse, LeadsFilaResponse, LeadsNumerosData, LeadsNumerosResponse, LeadsCriarNumeroData, LeadsCriarNumeroResponse, LeadsConexaoDosNumerosResponse, LeadsAlterarNumeroData, LeadsAlterarNumeroResponse, LeadsRetomarDisparoData, LeadsRetomarDisparoResponse, LeadsNichosResponse, LeadsCriarNichoData, LeadsCriarNichoResponse, LeadsAlterarNichoData, LeadsAlterarNichoResponse, LeadsApagarNichoData, LeadsApagarNichoResponse, LeadsListaDeDescadastroData, LeadsListaDeDescadastroResponse, LeadsDescadastrarData, LeadsDescadastrarResponse, LeadsTirarDoDescadastroData, LeadsTirarDoDescadastroResponse, LeadsFichaData, LeadsFichaResponse, LeadsMandarParaDisparoData, LeadsMandarParaDisparoResponse, LeadsPlanilhaData, LeadsPlanilhaResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, PainelPainelResponse, PrivateCreateUserData, PrivateCreateUserResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse, WhatsappMeusNumerosResponse, WhatsappConectarNumeroData, WhatsappConectarNumeroResponse, WhatsappSituacaoDoNumeroData, WhatsappSituacaoDoNumeroResponse, WhatsappDesconectarNumeroData, WhatsappDesconectarNumeroResponse, WhatsappExcluirNumeroData, WhatsappExcluirNumeroResponse } from './types.gen';
 
 export class ContasService {
     /**
@@ -162,10 +162,12 @@ export class ConversasService {
      * Conversas
      * Quem respondeu, da conversa mais recente para a mais antiga. "Esperando" = o lead escreveu por
      * último e a IA não vai responder (pausada ou parada há 15 min). O vendedor só vê os números dele.
+     * etapa: "" = todas, "sem_perdidos" = tira os perdidos, ou o id de uma etapa do funil.
      * @param data The data for the request.
      * @param data.soEsperando
      * @param data.instancia
      * @param data.busca
+     * @param data.etapa
      * @returns Conversas Successful Response
      * @throws ApiError
      */
@@ -176,7 +178,8 @@ export class ConversasService {
             query: {
                 so_esperando: data.soEsperando,
                 instancia: data.instancia,
-                busca: data.busca
+                busca: data.busca,
+                etapa: data.etapa
             },
             errors: {
                 422: 'Validation Error'
@@ -1227,14 +1230,16 @@ export class WhatsappService {
     }
     
     /**
-     * Cancelar Conexao
-     * Desiste de um número que ainda não leu o QR code (apaga a instância na Evolution).
+     * Excluir Numero
+     * Número que ainda não leu o QR code: desiste dele. Número já cadastrado: apaga do disparo e do
+     * agente (sdr_instancias), da conta e da Evolution. O administrador da WEAP apaga o de qualquer
+     * conta; o histórico das conversas continua no banco do agente.
      * @param data The data for the request.
      * @param data.instancia
      * @returns void Successful Response
      * @throws ApiError
      */
-    public static cancelarConexao(data: WhatsappCancelarConexaoData): CancelablePromise<WhatsappCancelarConexaoResponse> {
+    public static excluirNumero(data: WhatsappExcluirNumeroData): CancelablePromise<WhatsappExcluirNumeroResponse> {
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v1/whatsapp/{instancia}',

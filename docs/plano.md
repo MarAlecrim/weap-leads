@@ -43,6 +43,8 @@ No "Mandar para o disparo" dá para escolher quais números disparam aquela leva
 
 Admin → Números de WhatsApp: estados, responsável, celular de aviso e ligado/desligado de cada número, sem mexer no banco. Só administrador. Instalação: `n8n/atualizacao-tela-de-numeros/LEIA-ME.md`.
 
+Desde 05/12/2026 a antiga aba "Conectar WhatsApp" da WEAP fica dentro de Números de WhatsApp (conectar pelo QR code, reconectar, desconectar), e dá para excluir um número: sai de `sdr_instancias`, da conta e da Evolution; o histórico das conversas fica. Cliente exclui os números da conta dele na aba WhatsApp. Instalação: `n8n/atualizacao-excluir-numero/LEIA-ME.md`. Em Conversas, filtro por etapa do funil, que por padrão esconde os perdidos.
+
 
 ### Número por nicho: oficinas (28/11/2026)
 

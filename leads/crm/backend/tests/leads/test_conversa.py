@@ -250,6 +250,45 @@ def test_vendedor_de_outro_numero_nao_ve(
     assert tuple(_lead(agente)) == (False, "respondeu")
 
 
+def test_filtra_por_etapa(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    db: Session,
+    agente: Engine,  # noqa: ARG001
+) -> None:
+    nid = _id(db)
+    h = superuser_token_headers
+    url = f"{settings.API_V1_STR}/conversas/"
+
+    def ids(etapa: str) -> list[int]:
+        r = client.get(url, headers=h, params={"etapa": etapa})
+        assert r.status_code == 200, r.text
+        return [i["negocio_id"] for i in r.json()["itens"]]
+
+    assert nid in ids("respondeu")
+    assert nid in ids("sem_perdidos")
+    assert nid not in ids("interessado")
+    n = db.get(Negocio, nid)
+    assert n
+    n.etapa, n.movido_manual = "perdido", True
+    db.add(n)
+    db.commit()
+    assert nid not in ids("sem_perdidos")
+    assert nid in ids("perdido")
+    assert nid in ids("")
+
+
+def test_etapa_invalida(
+    client: TestClient, superuser_token_headers: dict[str, str]
+) -> None:
+    r = client.get(
+        f"{settings.API_V1_STR}/conversas/",
+        headers=superuser_token_headers,
+        params={"etapa": "xyz"},
+    )
+    assert r.status_code == 422
+
+
 def test_sem_banco_do_agente(
     client: TestClient,
     superuser_token_headers: dict[str, str],

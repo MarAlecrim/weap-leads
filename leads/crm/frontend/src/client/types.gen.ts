@@ -652,6 +652,7 @@ export type ContasAlterarResponse = (ContaPublica);
 
 export type ConversasConversasData = {
     busca?: string;
+    etapa?: string;
     instancia?: string;
     soEsperando?: boolean;
 };
@@ -949,8 +950,8 @@ export type WhatsappDesconectarNumeroData = {
 
 export type WhatsappDesconectarNumeroResponse = (Conexao);
 
-export type WhatsappCancelarConexaoData = {
+export type WhatsappExcluirNumeroData = {
     instancia: string;
 };
 
-export type WhatsappCancelarConexaoResponse = (void);
+export type WhatsappExcluirNumeroResponse = (void);

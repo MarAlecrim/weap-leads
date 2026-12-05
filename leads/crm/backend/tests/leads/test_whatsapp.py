@@ -141,7 +141,44 @@ def test_conecta_numero_pelo_qr_code(
     # desconectar mantém o cadastro
     r = client.post(f"{API}/whatsapp/{inst}/desconectar", headers=h)
     assert r.json()["estado"] == "desconectado"
-    assert client.delete(f"{API}/whatsapp/{inst}", headers=h).status_code == 422
+    # excluir apaga do disparo, da conta e da Evolution
+    assert client.delete(f"{API}/whatsapp/{inst}", headers=h).status_code == 204
+    assert evo.apagadas == [inst]
+    db.expire_all()
+    assert contas.numeros(db, conta.id) == []
+    assert inst not in [n["instancia"] for n in repo.numeros() or []]
+    assert client.get(f"{API}/whatsapp/", headers=h).json() == []
+    assert client.delete(f"{API}/whatsapp/{inst}", headers=h).status_code == 404
+
+
+def test_weap_exclui_numero_de_cliente(
+    client: TestClient,
+    db: Session,
+    cenario: dict[str, Any],
+    superuser_token_headers: dict[str, str],
+    normal_user_token_headers: dict[str, str],
+) -> None:
+    h, evo = cenario["h"], cenario["evo"]
+    inst = client.post(
+        f"{API}/whatsapp/",
+        headers=h,
+        json={"responsavel": "Dono", "aviso": "41999990000", "aceite": True},
+    ).json()["instancia"]
+    evo.estados[inst] = "conectado"
+    client.get(f"{API}/whatsapp/{inst}/qr", headers=h)
+    # vendedor não apaga
+    assert (
+        client.delete(
+            f"{API}/whatsapp/{inst}", headers=normal_user_token_headers
+        ).status_code
+        == 403
+    )
+    r = client.delete(f"{API}/whatsapp/{inst}", headers=superuser_token_headers)
+    assert r.status_code == 204, r.text
+    assert evo.apagadas == [inst]
+    db.expire_all()
+    assert db.get(ContaNumero, inst) is None
+    assert inst not in [n["instancia"] for n in repo.numeros() or []]
 
 
 def test_cancela_e_nao_mexe_em_numero_de_outra_conta(
