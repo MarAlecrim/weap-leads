@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from sqlmodel import select
 
 from app import contas
-from app.api.deps import SessionDep, get_current_active_superuser
+from app.api.deps import SessionDep, e_admin_weap, get_current_active_superuser
 from app.api.routes.contas import _grava_no_agente
 from app.api.routes.leads import _fone, _salva
 from app.leads import evolution, repo
@@ -229,14 +229,43 @@ def desconectar_numero(session: SessionDep, u: Admin, instancia: str) -> Any:
 
 
 @router.delete("/{instancia}", status_code=204)
-def cancelar_conexao(session: SessionDep, u: Admin, instancia: str) -> None:
-    """Desiste de um número que ainda não leu o QR code (apaga a instância na Evolution)."""
-    p = _da_conta(session, u, instancia)
-    if not p:
+def excluir_numero(session: SessionDep, u: Admin, instancia: str) -> None:
+    """Número que ainda não leu o QR code: desiste dele. Número já cadastrado: apaga do disparo e do
+    agente (sdr_instancias), da conta e da Evolution. O administrador da WEAP apaga o de qualquer
+    conta; o histórico das conversas continua no banco do agente."""
+    weap = e_admin_weap(u)
+    if not (weap and session.get(WhatsappPendente, instancia) is None):
+        p = _da_conta(session, u, instancia)
+        if p:
+            _evolution(lambda: evolution.apagar(instancia))
+            session.delete(p)
+            session.commit()
+            return
+
+    def apaga_na_evolution() -> None:
+        try:
+            evolution.apagar(instancia)
+        except evolution.SemEvolution:
+            pass  # sem Evolution ligada: apaga só o cadastro
+
+    try:
+        ok = _evolution(lambda: repo.apagar_numero(instancia, apaga_na_evolution))
+    except repo.SemBancoDoAgente:
         raise HTTPException(
-            status_code=422,
-            detail="Só dá para cancelar um número que ainda não foi conectado.",
+            status_code=503, detail="O CRM ainda não está ligado ao banco do disparo."
         )
-    _evolution(lambda: evolution.apagar(instancia))
-    session.delete(p)
-    session.commit()
+    except repo.SemPermissaoNosNumeros:
+        raise HTTPException(
+            status_code=409,
+            detail="O banco do disparo ainda não deixa o CRM apagar números (falta o SQL de excluir número).",
+        )
+    if not ok:
+        raise HTTPException(status_code=404, detail="Número não encontrado.")
+    conta_id = contas.do_numero(contas.mapa(session), instancia)
+    cn = session.get(ContaNumero, instancia)
+    if cn:
+        session.delete(cn)
+        session.commit()
+    c = session.get(Conta, conta_id)
+    if c and c.id != CONTA_WEAP:
+        _grava_no_agente(session, c)

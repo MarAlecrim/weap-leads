@@ -49,9 +49,11 @@ def conversas(
     so_esperando: bool = False,
     instancia: str = Query(default="", max_length=100),
     busca: str = Query(default="", max_length=100),
+    etapa: str = Query(default="", max_length=20),
 ) -> Any:
     """Quem respondeu, da conversa mais recente para a mais antiga. "Esperando" = o lead escreveu por
-    último e a IA não vai responder (pausada ou parada há 15 min). O vendedor só vê os números dele."""
+    último e a IA não vai responder (pausada ou parada há 15 min). O vendedor só vê os números dele.
+    etapa: "" = todas, "sem_perdidos" = tira os perdidos, ou o id de uma etapa do funil."""
     sincronia.sincronizar(session)
     stmt = _visiveis(select(Negocio), u)
     # conta de cliente sempre filtra pelos cards dela: sem isso o limite de conversas pegaria as
@@ -67,6 +69,14 @@ def conversas(
                 col(Negocio.chave).like(f"%{digitos}%"),
             ]
         stmt = stmt.where(or_(*conds))
+        filtrar = True
+    if etapa == "sem_perdidos":
+        stmt = stmt.where(Negocio.etapa != "perdido")
+        filtrar = True
+    elif etapa:
+        if etapa not in etapas.NOMES:
+            raise HTTPException(status_code=422, detail="Etapa inválida.")
+        stmt = stmt.where(Negocio.etapa == etapa)
         filtrar = True
     negocios = {n.chave: n for n in session.exec(stmt).all()}
     try:
