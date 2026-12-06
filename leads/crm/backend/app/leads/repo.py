@@ -756,6 +756,16 @@ def _consulta(s: Session, f: Filtros, w: str, limite: str) -> tuple[str, str | N
     )
 
 
+def _na_notas(where: str) -> str:
+    """Estado, cidade e atividade principal saem da própria tabela de notas
+    (pequena, fica no cache) em vez de receita.estabelecimentos."""
+    where = where.replace(CELULAR, "n.celular")
+    if notas.com_filtros():
+        for c in notas.COLUNAS_FILTRO:
+            where = where.replace(f"e.{c} ", f"n.{c} ")
+    return where
+
+
 def _juntas(where: str) -> str:
     """Só junta as tabelas que os filtros usam (cada junção a mais custa caro
     quando passam muitas empresas)."""
@@ -815,7 +825,7 @@ def _total(s: Session, f: Filtros, w: str, p: dict[str, Any], col: str | None) -
         # sem filtro além do celular: conta só na tabela de notas (rápido)
         where = " AND ".join((["n.celular"] if conds else []) + nmin) or "true"
         return _contar(s, f"SELECT count(*) FROM receita.notas n WHERE {where}", {})
-    where = " AND ".join([w.replace(CELULAR, "n.celular"), *nmin])
+    where = " AND ".join([_na_notas(w), *nmin])
     return _contar(
         s,
         f"SELECT count(*) FROM receita.notas n {_juntas(where)} WHERE {where}",
@@ -835,8 +845,7 @@ def _pagina_com_notas(
     andar no índice faz olhar centenas de milhares até achar 50: aí é melhor
     juntar primeiro as que passam e ordenar ("+ 0" tira o índice da jogada)."""
     where = " AND ".join(
-        [w.replace(CELULAR, "n.celular")]
-        + ([f"n.{col} >= {int(f.nota_min)}"] if f.nota_min else [])
+        [_na_notas(w)] + ([f"n.{col} >= {int(f.nota_min)}"] if f.nota_min else [])
     )
     nota = f"(n.{col} + 0)" if total <= FILTRAR_ANTES_ATE else f"n.{col}"
     ordem = "n.data_abertura DESC NULLS LAST, n.cnpj"

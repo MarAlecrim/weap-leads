@@ -29,8 +29,16 @@ TRAVA = 4243  # pg_advisory_lock: um só recálculo por vez, entre os processos
 TRAVA_INDICES = 4244  # idem, para criar os índices da busca por nome e bairro
 CHECAR_A_CADA = 60  # segundos
 
+# Muda quando a tabela ganha colunas: força refazer. v2: uf, municipio e
+# cnae_principal na própria tabela de notas, para a contagem e os filtros de
+# estado, cidade e atividade não lerem receita.estabelecimentos (grande, sai do
+# cache do banco e aí cada busca lia o disco).
+VERSAO_TABELA = "v2"
+COLUNAS_FILTRO = ("uf", "municipio", "cnae_principal")
+
 _estado: dict[str, float | bool] = {
     "pronta": False,
+    "com_filtros": False,
     "checado": 0.0,
     "sem_acento": False,
     "sem_acento_checado": 0.0,
@@ -153,7 +161,12 @@ def _marca(s: Session) -> str:
                                FROM receita.clientes_weap), '')"""
         )
     ).scalar_one()
-    codigo = repo._nota_expr() + repr(sorted(repo.OFERTAS)) + settings.CIDADES_ATENDIDAS
+    codigo = (
+        repo._nota_expr()
+        + repr(sorted(repo.OFERTAS))
+        + settings.CIDADES_ATENDIDAS
+        + VERSAO_TABELA
+    )
     return hashlib.md5((base + "|" + codigo).encode()).hexdigest()
 
 
@@ -166,6 +179,25 @@ def _existe(s: Session) -> bool:
             )
         ).scalar()
     )
+
+
+def _tem_colunas_filtro(s: Session) -> bool:
+    return (
+        s.execute(
+            text(
+                "SELECT count(*) FROM information_schema.columns "
+                "WHERE table_schema = 'receita' AND table_name = 'notas' "
+                "AND column_name = ANY(:c)"
+            ),
+            {"c": list(COLUNAS_FILTRO)},
+        ).scalar()
+        == len(COLUNAS_FILTRO)
+    )
+
+
+def com_filtros() -> bool:
+    """A tabela de notas já tem uf, municipio e cnae_principal (ver coluna())."""
+    return bool(_estado["pronta"] and _estado["com_filtros"])
 
 
 def _em_dia(s: Session) -> bool:
@@ -191,6 +223,7 @@ def coluna(s: Session, oferta: str) -> str | None:
         em_dia = False
         try:
             _estado["pronta"] = _existe(s)
+            _estado["com_filtros"] = bool(_estado["pronta"]) and _tem_colunas_filtro(s)
             em_dia = bool(_estado["pronta"]) and _em_dia(s)
         except Exception:
             log.exception("não deu para conferir a tabela de notas")
@@ -245,6 +278,7 @@ def recalcular() -> bool:
                 text(
                     f"""CREATE TABLE receita.notas_nova AS
                         SELECT e.cnpj, e.data_abertura, x.cel AS celular,
+                               e.uf, e.municipio, e.cnae_principal,
                                {notas.replace(repo.CELULAR, "x.cel")}
                           FROM receita.estabelecimentos e
                           JOIN receita.empresas emp ON emp.cnpj_basico = e.cnpj_basico
@@ -265,6 +299,12 @@ def recalcular() -> bool:
                         f"(nota_{o} DESC, data_abertura DESC NULLS LAST, cnpj)"
                     )
                 )
+            s.execute(
+                text(
+                    f"CREATE INDEX notas_cidade_{sufixo} ON receita.notas_nova "
+                    "(uf, municipio, cnae_principal)"
+                )
+            )
             s.execute(text("ANALYZE receita.notas_nova"))
             s.commit()
             # troca a tabela velha pela nova de uma vez
