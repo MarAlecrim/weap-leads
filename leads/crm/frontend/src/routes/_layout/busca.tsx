@@ -141,6 +141,11 @@ function Busca() {
       LeadsService.buscar({ ...paraApi(filtros ?? filtrosPadrao), pagina }),
     enabled: filtros !== null,
     placeholderData: keepPreviousData,
+    // só busca quando a pessoa clica em Buscar ou troca de página:
+    // voltar para a aba (Alt+Tab) ou a internet voltar não refaz a busca
+    staleTime: Number.POSITIVE_INFINITY,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   })
 
   const { data: fila } = useQuery({
