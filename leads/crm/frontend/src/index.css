@@ -1,9 +1,17 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "@fontsource-variable/archivo/wdth.css";
 
 @custom-variant dark (&:is(.dark *));
 
+@theme {
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
 @theme inline {
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-link: var(--link);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -41,7 +49,99 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* Clientto · tokens de marca v1.0 (dez/2026): grafite, linho e magenta, fonte Archivo.
+   Magenta (--brand) é "o cliente": uma ação por tela, lead quente. Texto magenta usa --link. */
 :root {
+  --radius: 0.375rem;
+  --background: #f7f5f1;
+  --foreground: #0d0d0d;
+  --card: #ffffff;
+  --card-foreground: #0d0d0d;
+  --popover: #ffffff;
+  --popover-foreground: #0d0d0d;
+  --primary: #0d0d0d;
+  --primary-foreground: #ffffff;
+  --secondary: #f1eee8;
+  --secondary-foreground: #0d0d0d;
+  --muted: #f1eee8;
+  --muted-foreground: #6b655c;
+  --accent: #ffe0eb;
+  --accent-foreground: #0d0d0d;
+  --brand: #ff2d78;
+  --brand-foreground: #0d0d0d;
+  --link: #d1004f;
+  --destructive: #c8261b;
+  --border: #e6e2da;
+  --input: #d9d4cb;
+  --ring: #ff2d78;
+  --serie-envio: #c9c3b8;
+  --serie-resposta: #ff2d78;
+  --chart-1: #ff2d78;
+  --chart-2: #0d0d0d;
+  --chart-3: #2f5bd3;
+  --chart-4: #c98a00;
+  --chart-5: #6b655c;
+  --sidebar: #0d0d0d;
+  --sidebar-foreground: #c9c3b8;
+  --sidebar-primary: #ff2d78;
+  --sidebar-primary-foreground: #0d0d0d;
+  --sidebar-accent: #262422;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #262422;
+  --sidebar-ring: #ff2d78;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #121110;
+  --foreground: #f1eee8;
+  --card: #1c1a18;
+  --card-foreground: #f1eee8;
+  --popover: #1c1a18;
+  --popover-foreground: #f1eee8;
+  --primary: #f1eee8;
+  --primary-foreground: #0d0d0d;
+  --secondary: #262422;
+  --secondary-foreground: #f1eee8;
+  --muted: #262422;
+  --muted-foreground: #a39c90;
+  --accent: #3a1424;
+  --accent-foreground: #f1eee8;
+  --brand: #ff2d78;
+  --brand-foreground: #0d0d0d;
+  --link: #ff5c95;
+  --destructive: #e5483c;
+  --border: #2f2c28;
+  --input: #3a3631;
+  --ring: #ff2d78;
+  --serie-envio: #6b655c;
+  --serie-resposta: #ff2d78;
+  --chart-1: #ff2d78;
+  --chart-2: #f1eee8;
+  --chart-3: #6e8bff;
+  --chart-4: #e0a526;
+  --chart-5: #a39c90;
+  --sidebar: #0a0a0a;
+  --sidebar-foreground: #c9c3b8;
+  --sidebar-primary: #ff2d78;
+  --sidebar-primary-foreground: #0d0d0d;
+  --sidebar-accent: #262422;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #262422;
+  --sidebar-ring: #ff2d78;
+}
+
+/* leads.weap.com.br mantém a cara antiga da Weap (classe posta pelo index.html). */
+.marca-weap {
+  --font-sans:
+    ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Segoe UI Symbol", "Noto Color Emoji";
+  --brand: oklch(0.66 0.19 42);
+  --brand-foreground: oklch(0.985 0 0);
+  --link: oklch(0.6 0.19 42);
+}
+
+.marca-weap:not(.dark) {
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -78,7 +178,7 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-.dark {
+.marca-weap.dark {
   color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);

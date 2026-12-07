@@ -107,7 +107,7 @@ export function Creditos() {
       </span>
       {acabando && (
         <a
-          className="font-medium text-primary hover:underline"
+          className="font-medium text-link hover:underline"
           href={linkComprar(data.nome)}
           target="_blank"
           rel="noreferrer"

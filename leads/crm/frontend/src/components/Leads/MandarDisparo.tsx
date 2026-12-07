@@ -108,6 +108,7 @@ export function MandarDisparo({
   return (
     <>
       <Button
+        variant="brand"
         disabled={soMarcados ? !marcados.length : !total}
         title={
           soMarcados && !marcados.length

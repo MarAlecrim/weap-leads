@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
+import { tituloAba } from "@/lib/marca"
 import { cn } from "@/lib/utils"
 
 type Busca = { lead?: number }
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/_layout/conversas")({
   validateSearch: (s: Record<string, unknown>): Busca => ({
     lead: Number(s.lead) || undefined,
   }),
-  head: () => ({ meta: [{ title: "Conversas - Weap" }] }),
+  head: () => ({ meta: [{ title: tituloAba("Conversas") }] }),
 })
 
 const PREFIXO: Record<string, string> = {

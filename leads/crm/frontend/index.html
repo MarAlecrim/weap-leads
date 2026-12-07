@@ -1,11 +1,24 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Weap Leads</title>
-    <link rel="icon" type="image/x-icon" href="/assets/images/favicon.png" />
+    <title>Clientto</title>
+    <meta name="theme-color" content="#0D0D0D" />
+    <link id="icone-svg" rel="icon" type="image/svg+xml" href="/assets/images/clientto/favicon.svg" />
+    <link id="icone-png" rel="icon" type="image/png" sizes="32x32" href="/assets/images/clientto/favicon-32.png" />
+    <link id="icone-apple" rel="apple-touch-icon" href="/assets/images/clientto/apple-touch-icon.png" />
+    <script>
+      // Mesmo sistema em dois endereços: leads.weap.com.br mantém a cara da Weap (ver src/lib/marca.ts).
+      if (location.hostname.endsWith("weap.com.br")) {
+        document.documentElement.classList.add("marca-weap")
+        document.title = "Weap Leads"
+        document.getElementById("icone-svg").remove()
+        document.getElementById("icone-apple").remove()
+        document.getElementById("icone-png").href = "/assets/images/favicon.png"
+        document.querySelector('meta[name="theme-color"]').remove()
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

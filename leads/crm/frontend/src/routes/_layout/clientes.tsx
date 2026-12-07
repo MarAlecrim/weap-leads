@@ -11,10 +11,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { tituloAba } from "@/lib/marca"
 
 export const Route = createFileRoute("/_layout/clientes")({
   component: Clientes,
-  head: () => ({ meta: [{ title: "Clientes atuais - Weap" }] }),
+  head: () => ({ meta: [{ title: tituloAba("Clientes atuais") }] }),
 })
 
 const moeda = new Intl.NumberFormat("pt-BR", {

@@ -16,11 +16,12 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
+import { tituloAba } from "@/lib/marca"
 import { cn } from "@/lib/utils"
 
 export const Route = createFileRoute("/_layout/funil")({
   component: Funil,
-  head: () => ({ meta: [{ title: "Funil - Weap" }] }),
+  head: () => ({ meta: [{ title: tituloAba("Funil") }] }),
 })
 
 const MAIS = 50
