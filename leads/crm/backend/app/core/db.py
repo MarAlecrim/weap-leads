@@ -4,7 +4,10 @@ from app import crud
 from app.core.config import settings
 from app.models import User, UserCreate
 
-engine = create_engine(str(settings.SQLALCHEMY_DATABASE_URI))
+# jit=off: o JIT do Postgres gastava ~1 s compilando cada contagem grande da busca
+engine = create_engine(
+    str(settings.SQLALCHEMY_DATABASE_URI), connect_args={"options": "-c jit=off"}
+)
 
 
 # make sure all SQLModel models are imported (app.models) before initializing DB

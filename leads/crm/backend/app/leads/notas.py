@@ -33,7 +33,10 @@ CHECAR_A_CADA = 60  # segundos
 # cnae_principal na própria tabela de notas, para a contagem e os filtros de
 # estado, cidade e atividade não lerem receita.estabelecimentos (grande, sai do
 # cache do banco e aí cada busca lia o disco).
-VERSAO_TABELA = "v2"
+# v3: índices que já trazem o celular (a contagem por estado, cidade ou
+# atividade lê só o índice) e VACUUM antes de trocar a tabela (sem ele o banco
+# ainda abre a tabela para cada linha do índice).
+VERSAO_TABELA = "v3"
 COLUNAS_FILTRO = ("uf", "municipio", "cnae_principal")
 
 _estado: dict[str, float | bool] = {
@@ -232,6 +235,8 @@ def coluna(s: Session, oferta: str) -> str | None:
         _estado["checado"] = agora
         if not em_dia:
             em_segundo_plano()
+        # índices da busca por nome e bairro: cria logo, sem esperar a 1ª busca por nome
+        tem_sem_acento(s)
     return f"nota_{oferta}" if _estado["pronta"] else None
 
 
@@ -302,11 +307,21 @@ def recalcular() -> bool:
             s.execute(
                 text(
                     f"CREATE INDEX notas_cidade_{sufixo} ON receita.notas_nova "
-                    "(uf, municipio, cnae_principal)"
+                    "(uf, municipio, cnae_principal) INCLUDE (celular)"
                 )
             )
-            s.execute(text("ANALYZE receita.notas_nova"))
+            s.execute(
+                text(
+                    f"CREATE INDEX notas_cnae_{sufixo} ON receita.notas_nova "
+                    "(cnae_principal) INCLUDE (uf, municipio, celular)"
+                )
+            )
             s.commit()
+            # VACUUM não roda dentro de transação: conexão à parte
+            with engine.connect() as c:
+                c.execution_options(isolation_level="AUTOCOMMIT").execute(
+                    text("VACUUM (ANALYZE) receita.notas_nova")
+                )
             # troca a tabela velha pela nova de uma vez
             s.execute(
                 text(
