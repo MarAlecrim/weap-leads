@@ -38,7 +38,7 @@ SELECT f.chave, f.telefone, {inst_fila} AS instancia, f.nome_empresa,
        NULL::timestamptz AS ultimo_contato_em, NULL::timestamptz AS ultima_resposta_em,
        f.cnpj, f.cidade, f.nota, f.origem, f.status AS fila_status
   FROM sdr_fila f
- WHERE f.status IN ('novo', 'pegando')
+ WHERE f.status IN ('novo', 'pegando', 'pausado')
    AND NOT EXISTS (SELECT 1 FROM sdr_leads l WHERE l.chave = f.chave)
 """
 

@@ -109,6 +109,8 @@ class PlanilhaPedido(BaseModel):
     pular_disparo: bool = True
     # só no "Mandar para o disparo": números que vão disparar esta lista (vazio = por estado)
     instancias: list[str] = []
+    # só no "Mandar para o disparo": campanha dos leads (os números passam a ser os dela)
+    campanha_id: int | None = None
 
 
 class Numero(BaseModel):
@@ -643,6 +645,14 @@ def mandar_para_disparo(
     """Coloca os leads (marcados ou do filtro, até 3.000) na fila do disparo do n8n.
     Só com números da conta; o cliente sem escolha manda para todos os números ligados dele."""
     _exige_marcados(u, pedido)
+    if pedido.campanha_id is not None:
+        from app.api.routes import campanhas as rotas_campanhas
+
+        c = rotas_campanhas._da_conta(u, pedido.campanha_id)
+        linhas = _linhas_do_pedido(session, u, pedido)
+        return FilaResultado(
+            **rotas_campanhas.por_na_fila(session, u, c, linhas, _registro(pedido))
+        )
     instancias = _instancias_da_conta(session, u.conta_id, pedido.instancias)
     linhas = _linhas_do_pedido(session, u, pedido)
     candidatos = [r["cnpj"] for r in linhas if r["whatsapp"] and not r["no_disparo"]]

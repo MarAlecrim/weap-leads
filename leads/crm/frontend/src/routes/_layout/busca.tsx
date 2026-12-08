@@ -4,15 +4,17 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { Columns3, Download } from "lucide-react"
+import { Columns3, Download, Megaphone } from "lucide-react"
 import { useEffect, useState } from "react"
 
 import { type Lead, LeadsService } from "@/client"
+import { FormCampanha } from "@/components/Campanhas/FormCampanha"
 import { Aguarde } from "@/components/Common/Aguarde"
 import {
   baixarPlanilha,
   corDaNota,
   type FiltrosBusca,
+  filtrosDoPedido,
   filtrosPadrao,
   paraApi,
 } from "@/components/Leads/api"
@@ -121,6 +123,7 @@ function Busca() {
   const [aberto, setAberto] = useState<string | null>(null)
   const [pularDisparo, setPularDisparo] = useState(true)
   const [baixando, setBaixando] = useState(false)
+  const [novaCampanha, setNovaCampanha] = useState(false)
   const { showErrorToast } = useCustomToast()
   const qc = useQueryClient()
   const { user } = useAuth()
@@ -281,6 +284,14 @@ function Busca() {
                   : "Planilha de todos (até 3.000)"}
             </Button>
           )}
+          <Button
+            variant="outline"
+            disabled={!filtros || !total}
+            title="Usa os filtros desta busca como público e região"
+            onClick={() => setNovaCampanha(true)}
+          >
+            <Megaphone /> Criar campanha
+          </Button>
           <MandarDisparo
             filtros={filtros ?? filtrosPadrao}
             marcados={marcados}
@@ -506,6 +517,13 @@ function Busca() {
             ? "Assim que ficar pronta, o download começa sozinho."
             : "Aguarde: a lista aparece assim que a busca terminar."
         }
+      />
+
+      <FormCampanha
+        aberto={novaCampanha}
+        onOpenChange={setNovaCampanha}
+        filtros={filtrosDoPedido(filtros ?? filtrosPadrao)}
+        total={total}
       />
 
       <Ficha

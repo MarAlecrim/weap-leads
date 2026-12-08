@@ -20,6 +20,7 @@ import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
 import { Route as LayoutFunilRouteImport } from './routes/_layout/funil'
 import { Route as LayoutConversasRouteImport } from './routes/_layout/conversas'
 import { Route as LayoutClientesRouteImport } from './routes/_layout/clientes'
+import { Route as LayoutCampanhasRouteImport } from './routes/_layout/campanhas'
 import { Route as LayoutBuscaRouteImport } from './routes/_layout/busca'
 import { Route as LayoutAgendaRouteImport } from './routes/_layout/agenda'
 import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
@@ -78,6 +79,11 @@ const LayoutClientesRoute = LayoutClientesRouteImport.update({
   path: '/clientes',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutCampanhasRoute = LayoutCampanhasRouteImport.update({
+  id: '/campanhas',
+  path: '/campanhas',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutBuscaRoute = LayoutBuscaRouteImport.update({
   id: '/busca',
   path: '/busca',
@@ -104,6 +110,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof LayoutAdminRoute
   '/agenda': typeof LayoutAgendaRoute
   '/busca': typeof LayoutBuscaRoute
+  '/campanhas': typeof LayoutCampanhasRoute
   '/clientes': typeof LayoutClientesRoute
   '/conversas': typeof LayoutConversasRoute
   '/funil': typeof LayoutFunilRoute
@@ -118,6 +125,7 @@ export interface FileRoutesByTo {
   '/admin': typeof LayoutAdminRoute
   '/agenda': typeof LayoutAgendaRoute
   '/busca': typeof LayoutBuscaRoute
+  '/campanhas': typeof LayoutCampanhasRoute
   '/clientes': typeof LayoutClientesRoute
   '/conversas': typeof LayoutConversasRoute
   '/funil': typeof LayoutFunilRoute
@@ -135,6 +143,7 @@ export interface FileRoutesById {
   '/_layout/admin': typeof LayoutAdminRoute
   '/_layout/agenda': typeof LayoutAgendaRoute
   '/_layout/busca': typeof LayoutBuscaRoute
+  '/_layout/campanhas': typeof LayoutCampanhasRoute
   '/_layout/clientes': typeof LayoutClientesRoute
   '/_layout/conversas': typeof LayoutConversasRoute
   '/_layout/funil': typeof LayoutFunilRoute
@@ -153,6 +162,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/agenda'
     | '/busca'
+    | '/campanhas'
     | '/clientes'
     | '/conversas'
     | '/funil'
@@ -167,6 +177,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/agenda'
     | '/busca'
+    | '/campanhas'
     | '/clientes'
     | '/conversas'
     | '/funil'
@@ -183,6 +194,7 @@ export interface FileRouteTypes {
     | '/_layout/admin'
     | '/_layout/agenda'
     | '/_layout/busca'
+    | '/_layout/campanhas'
     | '/_layout/clientes'
     | '/_layout/conversas'
     | '/_layout/funil'
@@ -278,6 +290,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutClientesRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/campanhas': {
+      id: '/_layout/campanhas'
+      path: '/campanhas'
+      fullPath: '/campanhas'
+      preLoaderRoute: typeof LayoutCampanhasRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/busca': {
       id: '/_layout/busca'
       path: '/busca'
@@ -306,6 +325,7 @@ interface LayoutRouteChildren {
   LayoutAdminRoute: typeof LayoutAdminRoute
   LayoutAgendaRoute: typeof LayoutAgendaRoute
   LayoutBuscaRoute: typeof LayoutBuscaRoute
+  LayoutCampanhasRoute: typeof LayoutCampanhasRoute
   LayoutClientesRoute: typeof LayoutClientesRoute
   LayoutConversasRoute: typeof LayoutConversasRoute
   LayoutFunilRoute: typeof LayoutFunilRoute
@@ -317,6 +337,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutAdminRoute: LayoutAdminRoute,
   LayoutAgendaRoute: LayoutAgendaRoute,
   LayoutBuscaRoute: LayoutBuscaRoute,
+  LayoutCampanhasRoute: LayoutCampanhasRoute,
   LayoutClientesRoute: LayoutClientesRoute,
   LayoutConversasRoute: LayoutConversasRoute,
   LayoutFunilRoute: LayoutFunilRoute,

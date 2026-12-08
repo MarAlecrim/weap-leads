@@ -573,7 +573,8 @@ def apagar_numero(instancia: str, antes_de_gravar: Callable[[], None]) -> bool:
     try:
         with eng.begin() as c:
             r = c.execute(
-                text("DELETE FROM sdr_instancias WHERE instancia = :i"), {"i": instancia}
+                text("DELETE FROM sdr_instancias WHERE instancia = :i"),
+                {"i": instancia},
             )
             if not r.rowcount:
                 return False
@@ -589,11 +590,15 @@ def mandar_para_fila(
     linhas: list[dict[str, Any]],
     criado_por: str,
     instancias: list[str] | None = None,
+    campanha_id: int | None = None,
+    pausado: bool = False,
 ) -> dict[str, Any]:
     """Coloca os leads na fila do disparo (sdr_fila). Quem já está no disparo ou na fila fica de fora.
     Devolve as contagens e, em "cnpjs", os CNPJs que entraram (para cobrar os créditos).
 
     `instancias`: números escolhidos para esta lista (só eles disparam); vazio = automático por estado.
+    `campanha_id`: campanha dos leads (sdr_fila.campanha_id); `pausado`: a campanha está pausada,
+    os leads entram esperando a retomada.
     """
     eng = _engine_agente()
     if not eng:
@@ -628,6 +633,9 @@ def mandar_para_fila(
             if instancias:
                 col_uf += ", instancias"
                 val_uf += ", CAST(:inst AS text[])"
+            if campanha_id is not None:
+                col_uf += ", campanha_id, status"
+                val_uf += ", :camp, :st"
             rs = c.execute(
                 text(
                     f"""INSERT INTO sdr_fila (chave, telefone, nome_empresa, endereco, cidade, especialidades,
@@ -655,6 +663,8 @@ def mandar_para_fila(
                     "u": [r.get("uf") or "" for r in novos],
                     "inst": instancias,
                     "por": criado_por,
+                    "camp": campanha_id,
+                    "st": "pausado" if pausado else "novo",
                 },
             )
             cnpjs = [r[0] for r in rs.fetchall()]

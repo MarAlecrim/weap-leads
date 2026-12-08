@@ -15,6 +15,42 @@ export type Body_login_login_access_token = {
     client_secret?: (string | null);
 };
 
+export type Campanha = {
+    nome: string;
+    filtros?: {
+        [key: string]: unknown;
+    };
+    instancias?: Array<(string)>;
+    oferta?: string;
+    id: number;
+    total: number;
+    situacao: string;
+    criado_por: (string | null);
+    criado_em: string;
+    atualizado_em: string;
+    na_fila: number;
+    pausados: number;
+    enviados: number;
+    pulados: number;
+    responderam: number;
+    interessados: number;
+    descadastros: number;
+};
+
+export type CampanhaDados = {
+    nome: string;
+    filtros?: {
+        [key: string]: unknown;
+    };
+    instancias?: Array<(string)>;
+    oferta?: string;
+};
+
+export type Campanhas = {
+    disponivel: boolean;
+    campanhas: Array<Campanha>;
+};
+
 export type Card = {
     id: number;
     nome: string;
@@ -201,6 +237,14 @@ export type DiaDesempenho = {
     mensagens: number;
     respostas: number;
     dia: string;
+};
+
+export type Enchimento = {
+    adicionados: number;
+    ja_no_disparo: number;
+    sem_whatsapp: number;
+    pedidos: number;
+    campanha: Campanha;
 };
 
 export type EtapaContagem = {
@@ -533,6 +577,7 @@ export type PlanilhaPedido = {
     cnpjs?: Array<(string)>;
     pular_disparo?: boolean;
     instancias?: Array<(string)>;
+    campanha_id?: (number | null);
 };
 
 export type PorNumero = {
@@ -548,6 +593,10 @@ export type PrivateUserCreate = {
     password: string;
     full_name: string;
     is_verified?: boolean;
+};
+
+export type Quantidade = {
+    quantidade: number;
 };
 
 /**
@@ -672,6 +721,59 @@ export type AgendaAgendaData = {
 };
 
 export type AgendaAgendaResponse = (Agenda);
+
+export type CampanhasListarResponse = (Campanhas);
+
+export type CampanhasCriarData = {
+    requestBody: CampanhaDados;
+};
+
+export type CampanhasCriarResponse = (Campanha);
+
+export type CampanhasObterData = {
+    campanhaId: number;
+};
+
+export type CampanhasObterResponse = (Campanha);
+
+export type CampanhasAlterarData = {
+    campanhaId: number;
+    requestBody: CampanhaDados;
+};
+
+export type CampanhasAlterarResponse = (Campanha);
+
+export type CampanhasIniciarData = {
+    campanhaId: number;
+    requestBody: Quantidade;
+};
+
+export type CampanhasIniciarResponse = (Enchimento);
+
+export type CampanhasCompletarData = {
+    campanhaId: number;
+    requestBody: Quantidade;
+};
+
+export type CampanhasCompletarResponse = (Enchimento);
+
+export type CampanhasPausarData = {
+    campanhaId: number;
+};
+
+export type CampanhasPausarResponse = (Campanha);
+
+export type CampanhasRetomarData = {
+    campanhaId: number;
+};
+
+export type CampanhasRetomarResponse = (Campanha);
+
+export type CampanhasEncerrarData = {
+    campanhaId: number;
+};
+
+export type CampanhasEncerrarResponse = (Campanha);
 
 export type ContasMinhaResponse = (MinhaConta);
 

@@ -63,7 +63,7 @@ def etapa_do_agente(
         return ("perdido", "Pediu para não receber")
     if status:
         return DO_AGENTE.get(status, ("contatado", None))
-    if fila_status in ("novo", "pegando"):
+    if fila_status in ("novo", "pegando", "pausado"):
         return ("fila", None)
     if fila_status == "enviado":
         return ("contatado", None)
