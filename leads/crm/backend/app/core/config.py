@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     # 60 minutes * 24 hours * 8 days = 8 days
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 8
     FRONTEND_HOST: str = "http://localhost:5173"
+    # endereço do CRM para as contas de clientes (link nos lembretes de follow-up)
+    CLIENTTO_HOST: str = "https://app.clientto.com.br"
+    # lembretes de follow-up no WhatsApp (verificador a cada 5 min dentro da api)
+    LEMBRETES_LIGADOS: bool = True
     ENVIRONMENT: Literal["local", "staging", "production"] = "local"
 
     BACKEND_CORS_ORIGINS: Annotated[
