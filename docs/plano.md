@@ -122,3 +122,25 @@ Objetivo: nenhum combinado com lead é esquecido. Quando o lead diz "me procura 
 Detalhes da implementação: o lembrete sai pelo número de avisos do agente (`sdr_config.instancia_avisos`), ou pelo número do lead se ele não existir; lembrete que passou mais de 2 dias sem sair (CRM parado) não sai mais, fica só na Agenda; o resumo das 8h sai até o meio-dia se o CRM estava parado às 8h; o que já estava vencido antes da instalação não gera lembrete. O vendedor que remarca uma data trazida do agente não perde a remarcação (a mesma data do agente não volta por cima). Pedir para retomar depois deixa de ser "sem interesse" para o agente.
 
 **Fora desta etapa:** mensagem automática da IA para lead que parou de responder (re-engajamento); vários follow-ups abertos no mesmo card; Google Agenda.
+
+## Campanhas (08/12/2026, proposta, issue #37)
+
+Objetivo: em vez de mandar leads soltos para o disparo, o vendedor (WEAP ou cliente do Clientto) monta uma **campanha**: para quem, onde, com qual oferta e por quais números. Dá para pausar, retomar e ver o resultado de cada uma. Cada conta só vê e só usa as campanhas e os números dela.
+
+**O que tem numa campanha.**
+- Nome (ex.: "Oficinas PR dezembro").
+- Público: os filtros da busca que já existem (nicho/CNAE, estado, cidade, porte, nota, só com celular), guardados na campanha.
+- Números: um ou mais números de WhatsApp da conta que vão disparar. Só eles disparam os leads da campanha (como a escolha de números do "Mandar para o disparo" de hoje).
+- Oferta: um texto curto do que oferecer nesta campanha (ex.: "site + Instagram para oficinas, case Garage 03"). Entra no roteiro da conta, tanto na primeira mensagem quanto no agente que responde. Vazio = roteiro da conta, como hoje.
+- Tamanho: quantos leads no total e, opcional, quantos por dia (sempre dentro das travas do número: aquecimento, teto diário, horário comercial).
+- Situação: rascunho, rodando, pausada, encerrada.
+
+**Como os leads entram.** Ao iniciar, a campanha pega os leads do filtro até o tamanho escolhido, pula quem já está no disparo da conta ou no descadastro e gasta 1 crédito por lead, como o "Mandar para o disparo" (lead já liberado no mês não gasta de novo). Botão "Completar" puxa mais leads do mesmo filtro depois. O "Mandar para o disparo" da busca passa a perguntar "em qual campanha?" (ou cria uma nova com os marcados).
+
+**Como dispara.** `sdr_campanhas` no weap_sdr (conta, nome, números, oferta, limite por dia, situação) e `sdr_fila.campanha_id`. O número só pega lead de campanha rodando em que ele está; pausar a campanha para na hora. Número em mais de uma campanha alterna entre elas. Leads antigos da fila, sem campanha, seguem a regra de hoje (números escolhidos ou por estado). A mudança no n8n fica no SQL que o "Pega lead da fila" já usa (`sdr_pode_pegar`), então os workflows da WEAP e o do Clientto não precisam ser colados de novo, só a primeira mensagem e o agente "03" passam a ler a oferta da campanha.
+
+**Resultado.** Menu novo **Campanhas** com a lista e, em cada uma: leads na fila, enviados, responderam, interessados, descadastros e o funil (reaproveitando o painel Desempenho, filtrado pela campanha). Na tela de Conversas e no card do funil aparece de qual campanha veio o lead.
+
+**Instalação (quando o código estiver pronto):** SQL no weap_sdr, ajuste da primeira mensagem e do agente "03" no n8n (com backup) e deploy do CRM (api + web), com comandos prontos em `n8n/atualizacao-campanhas/LEIA-ME.md`.
+
+**Fora desta etapa:** campanha contínua que vai puxando leads novos sozinha todo dia; agendar início e fim; teste A/B de mensagens; imagem ou vídeo próprio por campanha (hoje vem do nicho/case).
