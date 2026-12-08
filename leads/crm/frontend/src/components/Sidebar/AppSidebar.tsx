@@ -3,6 +3,7 @@ import {
   CalendarClock,
   Kanban,
   LayoutDashboard,
+  Megaphone,
   MessagesSquare,
   Search,
   Users,
@@ -27,6 +28,7 @@ const baseItems: Item[] = [
   { icon: CalendarClock, title: "Agenda", path: "/agenda" },
   { icon: Kanban, title: "Funil", path: "/funil" },
   { icon: Search, title: "Busca de leads", path: "/busca" },
+  { icon: Megaphone, title: "Campanhas", path: "/campanhas" },
   { icon: Building2, title: "Clientes atuais", path: "/clientes" },
 ]
 

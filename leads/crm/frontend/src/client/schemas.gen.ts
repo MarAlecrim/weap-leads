@@ -80,6 +80,154 @@ export const Body_login_login_access_tokenSchema = {
     title: 'Body_login-login_access_token'
 } as const;
 
+export const CampanhaSchema = {
+    properties: {
+        nome: {
+            type: 'string',
+            maxLength: 120,
+            minLength: 1,
+            title: 'Nome'
+        },
+        filtros: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Filtros',
+            default: {}
+        },
+        instancias: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Instancias',
+            default: []
+        },
+        oferta: {
+            type: 'string',
+            maxLength: 2000,
+            title: 'Oferta',
+            default: ''
+        },
+        id: {
+            type: 'integer',
+            title: 'Id'
+        },
+        total: {
+            type: 'integer',
+            title: 'Total'
+        },
+        situacao: {
+            type: 'string',
+            title: 'Situacao'
+        },
+        criado_por: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Criado Por'
+        },
+        criado_em: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Criado Em'
+        },
+        atualizado_em: {
+            type: 'string',
+            format: 'date-time',
+            title: 'Atualizado Em'
+        },
+        na_fila: {
+            type: 'integer',
+            title: 'Na Fila'
+        },
+        pausados: {
+            type: 'integer',
+            title: 'Pausados'
+        },
+        enviados: {
+            type: 'integer',
+            title: 'Enviados'
+        },
+        pulados: {
+            type: 'integer',
+            title: 'Pulados'
+        },
+        responderam: {
+            type: 'integer',
+            title: 'Responderam'
+        },
+        interessados: {
+            type: 'integer',
+            title: 'Interessados'
+        },
+        descadastros: {
+            type: 'integer',
+            title: 'Descadastros'
+        }
+    },
+    type: 'object',
+    required: ['nome', 'id', 'total', 'situacao', 'criado_por', 'criado_em', 'atualizado_em', 'na_fila', 'pausados', 'enviados', 'pulados', 'responderam', 'interessados', 'descadastros'],
+    title: 'Campanha'
+} as const;
+
+export const CampanhaDadosSchema = {
+    properties: {
+        nome: {
+            type: 'string',
+            maxLength: 120,
+            minLength: 1,
+            title: 'Nome'
+        },
+        filtros: {
+            additionalProperties: true,
+            type: 'object',
+            title: 'Filtros',
+            default: {}
+        },
+        instancias: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Instancias',
+            default: []
+        },
+        oferta: {
+            type: 'string',
+            maxLength: 2000,
+            title: 'Oferta',
+            default: ''
+        }
+    },
+    type: 'object',
+    required: ['nome'],
+    title: 'CampanhaDados'
+} as const;
+
+export const CampanhasSchema = {
+    properties: {
+        disponivel: {
+            type: 'boolean',
+            title: 'Disponivel'
+        },
+        campanhas: {
+            items: {
+                '$ref': '#/components/schemas/Campanha'
+            },
+            type: 'array',
+            title: 'Campanhas'
+        }
+    },
+    type: 'object',
+    required: ['disponivel', 'campanhas'],
+    title: 'Campanhas'
+} as const;
+
 export const CardSchema = {
     properties: {
         id: {
@@ -1130,6 +1278,33 @@ export const DiaDesempenhoSchema = {
     type: 'object',
     required: ['empresas', 'mensagens', 'respostas', 'dia'],
     title: 'DiaDesempenho'
+} as const;
+
+export const EnchimentoSchema = {
+    properties: {
+        adicionados: {
+            type: 'integer',
+            title: 'Adicionados'
+        },
+        ja_no_disparo: {
+            type: 'integer',
+            title: 'Ja No Disparo'
+        },
+        sem_whatsapp: {
+            type: 'integer',
+            title: 'Sem Whatsapp'
+        },
+        pedidos: {
+            type: 'integer',
+            title: 'Pedidos'
+        },
+        campanha: {
+            '$ref': '#/components/schemas/Campanha'
+        }
+    },
+    type: 'object',
+    required: ['adicionados', 'ja_no_disparo', 'sem_whatsapp', 'pedidos', 'campanha'],
+    title: 'Enchimento'
 } as const;
 
 export const EtapaContagemSchema = {
@@ -2704,6 +2879,17 @@ export const PlanilhaPedidoSchema = {
             type: 'array',
             title: 'Instancias',
             default: []
+        },
+        campanha_id: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Campanha Id'
         }
     },
     type: 'object',
@@ -2761,6 +2947,20 @@ export const PrivateUserCreateSchema = {
     type: 'object',
     required: ['email', 'password', 'full_name'],
     title: 'PrivateUserCreate'
+} as const;
+
+export const QuantidadeSchema = {
+    properties: {
+        quantidade: {
+            type: 'integer',
+            maximum: 3000,
+            minimum: 1,
+            title: 'Quantidade'
+        }
+    },
+    type: 'object',
+    required: ['quantidade'],
+    title: 'Quantidade'
 } as const;
 
 export const RoteiroSchema = {
