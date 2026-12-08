@@ -123,7 +123,7 @@ Detalhes da implementação: o lembrete sai pelo número de avisos do agente (`s
 
 **Fora desta etapa:** mensagem automática da IA para lead que parou de responder (re-engajamento); vários follow-ups abertos no mesmo card; Google Agenda.
 
-## Campanhas (08/12/2026, proposta, issue #37)
+## Campanhas (08/12/2026, aprovado, issue #37)
 
 Objetivo: em vez de mandar leads soltos para o disparo, o vendedor (WEAP ou cliente do Clientto) monta uma **campanha**: para quem, onde, com qual oferta e por quais números. Dá para pausar, retomar e ver o resultado de cada uma. Cada conta só vê e só usa as campanhas e os números dela.
 
@@ -132,15 +132,15 @@ Objetivo: em vez de mandar leads soltos para o disparo, o vendedor (WEAP ou clie
 - Público: os filtros da busca que já existem (nicho/CNAE, estado, cidade, porte, nota, só com celular), guardados na campanha.
 - Números: um ou mais números de WhatsApp da conta que vão disparar. Só eles disparam os leads da campanha (como a escolha de números do "Mandar para o disparo" de hoje).
 - Oferta: um texto curto do que oferecer nesta campanha (ex.: "site + Instagram para oficinas, case Garage 03"). Entra no roteiro da conta, tanto na primeira mensagem quanto no agente que responde. Vazio = roteiro da conta, como hoje.
-- Tamanho: quantos leads no total e, opcional, quantos por dia (sempre dentro das travas do número: aquecimento, teto diário, horário comercial).
+- Tamanho: quantos leads colocar (até 3.000 por vez), sempre dentro das travas do número: aquecimento, teto diário, horário comercial.
 - Situação: rascunho, rodando, pausada, encerrada.
 
 **Como os leads entram.** Ao iniciar, a campanha pega os leads do filtro até o tamanho escolhido, pula quem já está no disparo da conta ou no descadastro e gasta 1 crédito por lead, como o "Mandar para o disparo" (lead já liberado no mês não gasta de novo). Botão "Completar" puxa mais leads do mesmo filtro depois. O "Mandar para o disparo" da busca passa a perguntar "em qual campanha?" (ou cria uma nova com os marcados).
 
-**Como dispara.** `sdr_campanhas` no weap_sdr (conta, nome, números, oferta, limite por dia, situação) e `sdr_fila.campanha_id`. O número só pega lead de campanha rodando em que ele está; pausar a campanha para na hora. Número em mais de uma campanha alterna entre elas. Leads antigos da fila, sem campanha, seguem a regra de hoje (números escolhidos ou por estado). A mudança no n8n fica no SQL que o "Pega lead da fila" já usa (`sdr_pode_pegar`), então os workflows da WEAP e o do Clientto não precisam ser colados de novo, só a primeira mensagem e o agente "03" passam a ler a oferta da campanha.
+**Como dispara.** `sdr_campanhas` no weap_sdr (conta, nome, números, oferta, limite por dia, situação) e `sdr_fila.campanha_id`. O número só pega lead de campanha rodando em que ele está; pausar a campanha para na hora (os leads que esperam passam para `pausado`). Número em mais de uma campanha pega o lead de nota mais alta entre elas. Leads antigos da fila, sem campanha, seguem a regra de hoje (números escolhidos ou por estado). O lead da campanha entra na fila com os números dela em `sdr_fila.instancias`, então o "Pega lead da fila" dos workflows não muda; só a primeira mensagem e o agente "03" passam a ler a oferta da campanha. Encerrar tira da fila quem não recebeu mensagem (volta para a base; o crédito gasto não volta).
 
-**Resultado.** Menu novo **Campanhas** com a lista e, em cada uma: leads na fila, enviados, responderam, interessados, descadastros e o funil (reaproveitando o painel Desempenho, filtrado pela campanha). Na tela de Conversas e no card do funil aparece de qual campanha veio o lead.
+**Resultado.** Menu novo **Campanhas** com a lista e, em cada uma: total, na fila, pausados, enviados, responderam, interessados, pediram para parar e pulados. Na Busca, o botão **Criar campanha** usa os filtros da busca.
 
 **Instalação (quando o código estiver pronto):** SQL no weap_sdr, ajuste da primeira mensagem e do agente "03" no n8n (com backup) e deploy do CRM (api + web), com comandos prontos em `n8n/atualizacao-campanhas/LEIA-ME.md`.
 
-**Fora desta etapa:** campanha contínua que vai puxando leads novos sozinha todo dia; agendar início e fim; teste A/B de mensagens; imagem ou vídeo próprio por campanha (hoje vem do nicho/case).
+**Fora desta etapa:** campanha contínua que vai puxando leads novos sozinha todo dia (Márcio escolheu leva fixa + Completar); limite próprio de leads por dia; agendar início e fim; teste A/B de mensagens; imagem ou vídeo próprio por campanha (hoje vem do nicho/case); campanha nas Conversas e no card do funil.
