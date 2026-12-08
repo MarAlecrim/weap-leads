@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime, timezone
 from typing import Any
 
-from pydantic import EmailStr
+from pydantic import EmailStr, field_validator
 from sqlalchemy import Column, Date, DateTime, ForeignKey, Integer, String, Uuid, func
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlmodel import Field, SQLModel
@@ -10,6 +10,18 @@ from sqlmodel import Field, SQLModel
 
 def get_datetime_utc() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def celular_whatsapp(v: str | None) -> str | None:
+    """Celular para avisos: só dígitos com 55 na frente; vazio = sem celular."""
+    d = "".join(c for c in (v or "") if c.isdigit())
+    if not d:
+        return None
+    if len(d) in (10, 11):
+        d = "55" + d
+    if not (d.startswith("55") and len(d) in (12, 13)):
+        raise ValueError("Celular inválido: use DDD + número, ex.: 41 99999-9999.")
+    return d
 
 
 # Shared properties
@@ -28,6 +40,13 @@ class UserBase(SQLModel):
     # planilha da busca inteira, sem o limite de 3.000 e com quem não tem celular.
     # Só o administrador da WEAP liga.
     exporta_tudo: bool = False
+    # celular que recebe no WhatsApp os lembretes de follow-up (só dígitos, com DDD)
+    celular_aviso: str | None = Field(default=None, max_length=20)
+
+    @field_validator("celular_aviso")
+    @classmethod
+    def _celular(cls, v: str | None) -> str | None:
+        return celular_whatsapp(v)
 
 
 # Conta 1 = a WEAP (dona do sistema). Cada cliente do Clientto tem a sua conta.
@@ -63,6 +82,12 @@ class UserUpdate(UserBase):
 class UserUpdateMe(SQLModel):
     full_name: str | None = Field(default=None, max_length=255)
     email: EmailStr | None = Field(default=None, max_length=255)
+    celular_aviso: str | None = Field(default=None, max_length=20)
+
+    @field_validator("celular_aviso")
+    @classmethod
+    def _celular(cls, v: str | None) -> str | None:
+        return celular_whatsapp(v)
 
 
 class UpdatePassword(SQLModel):
@@ -302,6 +327,11 @@ class Negocio(SQLModel, table=True):
     perdido_motivo: str | None = Field(default=None, max_length=120)
     proxima_acao: str | None = Field(default=None, max_length=255)
     proxima_acao_em: datetime | None = _quando()
+    # follow-up: "manual" ou "agente" (o lead pediu contato mais tarde), quando o lembrete saiu
+    # e a data de retorno que o agente gravou e já foi trazida (para não sobrescrever a mão)
+    proxima_acao_origem: str | None = Field(default=None, max_length=20)
+    proxima_acao_avisado_em: datetime | None = _quando()
+    retorno_agente_em: datetime | None = _quando()
     ultimo_contato_em: datetime | None = _quando()
     ultima_resposta_em: datetime | None = _quando()
     criado_em: datetime = Field(
@@ -351,3 +381,12 @@ class NegocioNota(SQLModel, table=True):
         default_factory=get_datetime_utc,
         sa_column=Column(DateTime(timezone=True), nullable=False),
     )
+
+
+class ResumoEnviado(SQLModel, table=True):
+    """Resumo diário de follow-ups já mandado para um celular naquele dia (não repete)."""
+
+    __tablename__ = "crm_resumo_enviado"
+
+    fone: str = Field(max_length=20, primary_key=True)
+    dia: date = Field(sa_column=Column(Date, primary_key=True))

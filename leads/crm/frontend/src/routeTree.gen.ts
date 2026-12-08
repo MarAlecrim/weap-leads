@@ -21,6 +21,7 @@ import { Route as LayoutFunilRouteImport } from './routes/_layout/funil'
 import { Route as LayoutConversasRouteImport } from './routes/_layout/conversas'
 import { Route as LayoutClientesRouteImport } from './routes/_layout/clientes'
 import { Route as LayoutBuscaRouteImport } from './routes/_layout/busca'
+import { Route as LayoutAgendaRouteImport } from './routes/_layout/agenda'
 import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
 
 const TermosRoute = TermosRouteImport.update({
@@ -82,6 +83,11 @@ const LayoutBuscaRoute = LayoutBuscaRouteImport.update({
   path: '/busca',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutAgendaRoute = LayoutAgendaRouteImport.update({
+  id: '/agenda',
+  path: '/agenda',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutAdminRoute = LayoutAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -96,6 +102,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/termos': typeof TermosRoute
   '/admin': typeof LayoutAdminRoute
+  '/agenda': typeof LayoutAgendaRoute
   '/busca': typeof LayoutBuscaRoute
   '/clientes': typeof LayoutClientesRoute
   '/conversas': typeof LayoutConversasRoute
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/termos': typeof TermosRoute
   '/admin': typeof LayoutAdminRoute
+  '/agenda': typeof LayoutAgendaRoute
   '/busca': typeof LayoutBuscaRoute
   '/clientes': typeof LayoutClientesRoute
   '/conversas': typeof LayoutConversasRoute
@@ -125,6 +133,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/termos': typeof TermosRoute
   '/_layout/admin': typeof LayoutAdminRoute
+  '/_layout/agenda': typeof LayoutAgendaRoute
   '/_layout/busca': typeof LayoutBuscaRoute
   '/_layout/clientes': typeof LayoutClientesRoute
   '/_layout/conversas': typeof LayoutConversasRoute
@@ -142,6 +151,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/termos'
     | '/admin'
+    | '/agenda'
     | '/busca'
     | '/clientes'
     | '/conversas'
@@ -155,6 +165,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/termos'
     | '/admin'
+    | '/agenda'
     | '/busca'
     | '/clientes'
     | '/conversas'
@@ -170,6 +181,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/termos'
     | '/_layout/admin'
+    | '/_layout/agenda'
     | '/_layout/busca'
     | '/_layout/clientes'
     | '/_layout/conversas'
@@ -273,6 +285,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutBuscaRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/agenda': {
+      id: '/_layout/agenda'
+      path: '/agenda'
+      fullPath: '/agenda'
+      preLoaderRoute: typeof LayoutAgendaRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/admin': {
       id: '/_layout/admin'
       path: '/admin'
@@ -285,6 +304,7 @@ declare module '@tanstack/react-router' {
 
 interface LayoutRouteChildren {
   LayoutAdminRoute: typeof LayoutAdminRoute
+  LayoutAgendaRoute: typeof LayoutAgendaRoute
   LayoutBuscaRoute: typeof LayoutBuscaRoute
   LayoutClientesRoute: typeof LayoutClientesRoute
   LayoutConversasRoute: typeof LayoutConversasRoute
@@ -295,6 +315,7 @@ interface LayoutRouteChildren {
 
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutAdminRoute: LayoutAdminRoute,
+  LayoutAgendaRoute: LayoutAgendaRoute,
   LayoutBuscaRoute: LayoutBuscaRoute,
   LayoutClientesRoute: LayoutClientesRoute,
   LayoutConversasRoute: LayoutConversasRoute,

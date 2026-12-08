@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.routes import (
+    agenda,
     contas,
     conversas,
     funil,
@@ -22,6 +23,7 @@ api_router.include_router(leads.router)
 api_router.include_router(funil.router)
 api_router.include_router(painel.router)
 api_router.include_router(conversas.router)
+api_router.include_router(agenda.router)
 api_router.include_router(contas.router)
 api_router.include_router(whatsapp.router)
 

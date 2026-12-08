@@ -1,5 +1,6 @@
 import {
   Building2,
+  CalendarClock,
   Kanban,
   LayoutDashboard,
   MessagesSquare,
@@ -23,6 +24,7 @@ import { User } from "./User"
 const baseItems: Item[] = [
   { icon: LayoutDashboard, title: "Painel", path: "/" },
   { icon: MessagesSquare, title: "Conversas", path: "/conversas" },
+  { icon: CalendarClock, title: "Agenda", path: "/agenda" },
   { icon: Kanban, title: "Funil", path: "/funil" },
   { icon: Search, title: "Busca de leads", path: "/busca" },
   { icon: Building2, title: "Clientes atuais", path: "/clientes" },

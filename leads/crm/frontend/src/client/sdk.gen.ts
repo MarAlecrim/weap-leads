@@ -3,7 +3,30 @@
 import type { CancelablePromise } from './core/CancelablePromise';
 import { OpenAPI } from './core/OpenAPI';
 import { request as __request } from './core/request';
-import type { ContasMinhaResponse, ContasLerTermosResponse, ContasLerPrivacidadeResponse, ContasAceitarTermosData, ContasAceitarTermosResponse, ContasMeuRoteiroResponse, ContasSalvarMeuRoteiroData, ContasSalvarMeuRoteiroResponse, ContasListarResponse, ContasCriarData, ContasCriarResponse, ContasAlterarData, ContasAlterarResponse, ConversasConversasData, ConversasConversasResponse, FunilOpcoesResponse, FunilDesempenhoData, FunilDesempenhoResponse, FunilFunilData, FunilFunilResponse, FunilFichaData, FunilFichaResponse, FunilAtualizarData, FunilAtualizarResponse, FunilNovaNotaData, FunilNovaNotaResponse, FunilResponderData, FunilResponderResponse, FunilLigarIaData, FunilLigarIaResponse, LeadsOpcoesResponse, LeadsBuscarData, LeadsBuscarResponse, LeadsClientesResponse, LeadsFilaResponse, LeadsNumerosData, LeadsNumerosResponse, LeadsCriarNumeroData, LeadsCriarNumeroResponse, LeadsConexaoDosNumerosResponse, LeadsAlterarNumeroData, LeadsAlterarNumeroResponse, LeadsRetomarDisparoData, LeadsRetomarDisparoResponse, LeadsNichosResponse, LeadsCriarNichoData, LeadsCriarNichoResponse, LeadsAlterarNichoData, LeadsAlterarNichoResponse, LeadsApagarNichoData, LeadsApagarNichoResponse, LeadsListaDeDescadastroData, LeadsListaDeDescadastroResponse, LeadsDescadastrarData, LeadsDescadastrarResponse, LeadsTirarDoDescadastroData, LeadsTirarDoDescadastroResponse, LeadsFichaData, LeadsFichaResponse, LeadsMandarParaDisparoData, LeadsMandarParaDisparoResponse, LeadsPlanilhaData, LeadsPlanilhaResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, PainelPainelResponse, PrivateCreateUserData, PrivateCreateUserResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse, WhatsappMeusNumerosResponse, WhatsappConectarNumeroData, WhatsappConectarNumeroResponse, WhatsappSituacaoDoNumeroData, WhatsappSituacaoDoNumeroResponse, WhatsappDesconectarNumeroData, WhatsappDesconectarNumeroResponse, WhatsappExcluirNumeroData, WhatsappExcluirNumeroResponse } from './types.gen';
+import type { AgendaAgendaData, AgendaAgendaResponse, ContasMinhaResponse, ContasLerTermosResponse, ContasLerPrivacidadeResponse, ContasAceitarTermosData, ContasAceitarTermosResponse, ContasMeuRoteiroResponse, ContasSalvarMeuRoteiroData, ContasSalvarMeuRoteiroResponse, ContasListarResponse, ContasCriarData, ContasCriarResponse, ContasAlterarData, ContasAlterarResponse, ConversasConversasData, ConversasConversasResponse, FunilOpcoesResponse, FunilDesempenhoData, FunilDesempenhoResponse, FunilFunilData, FunilFunilResponse, FunilFichaData, FunilFichaResponse, FunilAtualizarData, FunilAtualizarResponse, FunilNovaNotaData, FunilNovaNotaResponse, FunilResponderData, FunilResponderResponse, FunilLigarIaData, FunilLigarIaResponse, FunilFollowUpFeitoData, FunilFollowUpFeitoResponse, LeadsOpcoesResponse, LeadsBuscarData, LeadsBuscarResponse, LeadsClientesResponse, LeadsFilaResponse, LeadsNumerosData, LeadsNumerosResponse, LeadsCriarNumeroData, LeadsCriarNumeroResponse, LeadsConexaoDosNumerosResponse, LeadsAlterarNumeroData, LeadsAlterarNumeroResponse, LeadsRetomarDisparoData, LeadsRetomarDisparoResponse, LeadsNichosResponse, LeadsCriarNichoData, LeadsCriarNichoResponse, LeadsAlterarNichoData, LeadsAlterarNichoResponse, LeadsApagarNichoData, LeadsApagarNichoResponse, LeadsListaDeDescadastroData, LeadsListaDeDescadastroResponse, LeadsDescadastrarData, LeadsDescadastrarResponse, LeadsTirarDoDescadastroData, LeadsTirarDoDescadastroResponse, LeadsFichaData, LeadsFichaResponse, LeadsMandarParaDisparoData, LeadsMandarParaDisparoResponse, LeadsPlanilhaData, LeadsPlanilhaResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, PainelPainelResponse, PrivateCreateUserData, PrivateCreateUserResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse, WhatsappMeusNumerosResponse, WhatsappConectarNumeroData, WhatsappConectarNumeroResponse, WhatsappSituacaoDoNumeroData, WhatsappSituacaoDoNumeroResponse, WhatsappDesconectarNumeroData, WhatsappDesconectarNumeroResponse, WhatsappExcluirNumeroData, WhatsappExcluirNumeroResponse } from './types.gen';
+
+export class AgendaService {
+    /**
+     * Agenda
+     * Follow-ups que a pessoa pode ver (o vendedor só os dele), do mais antigo para o mais novo.
+     * @param data The data for the request.
+     * @param data.soMeus
+     * @returns Agenda Successful Response
+     * @throws ApiError
+     */
+    public static agenda(data: AgendaAgendaData = {}): CancelablePromise<AgendaAgendaResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/agenda/',
+            query: {
+                so_meus: data.soMeus
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+}
 
 export class ContasService {
     /**
@@ -361,6 +384,30 @@ export class FunilService {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v1/funil/{negocio_id}/ia',
+            path: {
+                negocio_id: data.negocioId
+            },
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Follow Up Feito
+     * Follow-up feito: vira nota no card; com data, o próximo já entra na agenda.
+     * @param data The data for the request.
+     * @param data.negocioId
+     * @param data.requestBody
+     * @returns Card Successful Response
+     * @throws ApiError
+     */
+    public static followUpFeito(data: FunilFollowUpFeitoData): CancelablePromise<FunilFollowUpFeitoResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/funil/{negocio_id}/follow-up/feito',
             path: {
                 negocio_id: data.negocioId
             },

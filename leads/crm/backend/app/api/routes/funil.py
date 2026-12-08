@@ -15,7 +15,7 @@ from sqlmodel.sql.expression import SelectOfScalar
 
 from app import contas
 from app.api.deps import CurrentUser, SessionDep
-from app.funil import etapas, sincronia
+from app.funil import etapas, followup, sincronia
 from app.leads import repo, whatsapp
 from app.models import Negocio, NegocioHistorico, NegocioNota, User
 
@@ -44,6 +44,7 @@ class Card(BaseModel):
     ia_pausada: bool
     proxima_acao: str | None
     proxima_acao_em: datetime | None
+    proxima_acao_origem: str | None = None
     perdido_motivo: str | None
     ultimo_contato_em: datetime | None = None
     ultima_resposta_em: datetime | None = None
@@ -191,6 +192,7 @@ def _card(n: Negocio, nomes: dict[Any, str], agora: datetime) -> Card:
         ia_pausada=n.ia_pausada,
         proxima_acao=n.proxima_acao,
         proxima_acao_em=n.proxima_acao_em,
+        proxima_acao_origem=n.proxima_acao_origem,
         perdido_motivo=n.perdido_motivo,
         ultimo_contato_em=n.ultimo_contato_em,
         ultima_resposta_em=n.ultima_resposta_em,
@@ -644,6 +646,49 @@ def ligar_ia(
     return _ficha(session, n)
 
 
+def _muda_follow_up(n: Negocio, d: dict[str, Any]) -> None:
+    """Próxima ação (follow-up) mudada à mão: data nova volta a lembrar; sem data, sai da agenda."""
+    antes = (n.proxima_acao, n.proxima_acao_em)
+    for campo in ("proxima_acao", "proxima_acao_em"):
+        if campo in d:
+            setattr(n, campo, d[campo])
+    if (n.proxima_acao, n.proxima_acao_em) == antes:
+        return
+    n.proxima_acao_origem = "manual" if (n.proxima_acao or n.proxima_acao_em) else None
+    if n.proxima_acao_em != antes[1]:
+        n.proxima_acao_avisado_em = None
+
+
+class FollowUpFeito(BaseModel):
+    """Concluir o follow-up e, se quiser, já marcar o próximo."""
+
+    proxima_acao: str | None = Field(default=None, max_length=255)
+    proxima_acao_em: datetime | None = None
+
+
+@router.post("/{negocio_id}/follow-up/feito", response_model=Card)
+def follow_up_feito(
+    session: SessionDep, u: CurrentUser, negocio_id: int, dados: FollowUpFeito
+) -> Any:
+    """Follow-up feito: vira nota no card; com data, o próximo já entra na agenda."""
+    n = _meu(session, u, negocio_id)
+    agora = datetime.now(timezone.utc)
+    followup.concluir(session, n, u.full_name or u.email)
+    if dados.proxima_acao_em or (dados.proxima_acao or "").strip():
+        _muda_follow_up(
+            n,
+            {
+                "proxima_acao": (dados.proxima_acao or "").strip() or None,
+                "proxima_acao_em": dados.proxima_acao_em,
+            },
+        )
+    n.atualizado_em = agora
+    session.add(n)
+    session.commit()
+    session.refresh(n)
+    return _card(n, _nomes(session), agora)
+
+
 @router.patch("/{negocio_id}", response_model=Card)
 def atualizar(
     session: SessionDep, u: CurrentUser, negocio_id: int, dados: NegocioAtualiza
@@ -686,9 +731,7 @@ def atualizar(
         n.responsavel_id = d["responsavel_id"]
     if "perdido_motivo" in d and n.etapa == "perdido":
         n.perdido_motivo = d["perdido_motivo"] or n.perdido_motivo
-    for campo in ("proxima_acao", "proxima_acao_em"):
-        if campo in d:
-            setattr(n, campo, d[campo])
+    _muda_follow_up(n, d)
     n.atualizado_em = agora
     session.add(n)
     session.commit()

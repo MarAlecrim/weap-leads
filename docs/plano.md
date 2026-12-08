@@ -99,7 +99,7 @@ Feito: contas separadas (item 1) no CRM, com a tela Admin → Contas.
 
 Fica para depois: cobrança pelo Asaas, cadastro aberto ao público, workflow único também para os números da WEAP, termos de uso revisados por advogado.
 
-## Follow-up com lembretes (08/12/2026, proposta, issue #45)
+## Follow-up com lembretes (08/12/2026, aprovado, issue #45)
 
 Objetivo: nenhum combinado com lead é esquecido. Quando o lead diz "me procura mês que vem", "volta a falar em março" ou "me liga sexta", isso vira um follow-up com data, e o vendedor (WEAP ou cliente do Clientto) é lembrado no dia.
 
@@ -118,5 +118,7 @@ Objetivo: nenhum combinado com lead é esquecido. Quando o lead diz "me procura 
 **Onde roda.** O CRM guarda tudo (tabela `crm_negocio`, migração alembic) e manda os avisos por um verificador a cada 5 minutos dentro da própria api, usando a Evolution que o CRM já usa nas Conversas. No n8n muda só o agente "03" (prompt + gravar `retornar_em`) e uma coluna nova em `sdr_leads`. Cada conta do Clientto só vê e só é lembrada dos follow-ups dela.
 
 **Instalação (quando o código estiver pronto):** SQL em `weap_sdr` (coluna `retornar_em`), arquivo do agente para colar no n8n e deploy do CRM (api + web), com comandos prontos em `n8n/atualizacao-follow-up/LEIA-ME.md`.
+
+Detalhes da implementação: o lembrete sai pelo número de avisos do agente (`sdr_config.instancia_avisos`), ou pelo número do lead se ele não existir; lembrete que passou mais de 2 dias sem sair (CRM parado) não sai mais, fica só na Agenda; o resumo das 8h sai até o meio-dia se o CRM estava parado às 8h; o que já estava vencido antes da instalação não gera lembrete. O vendedor que remarca uma data trazida do agente não perde a remarcação (a mesma data do agente não volta por cima). Pedir para retomar depois deixa de ser "sem interesse" para o agente.
 
 **Fora desta etapa:** mensagem automática da IA para lead que parou de responder (re-engajamento); vários follow-ups abertos no mesmo card; Google Agenda.

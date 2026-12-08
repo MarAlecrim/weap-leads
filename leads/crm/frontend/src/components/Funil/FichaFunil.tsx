@@ -94,8 +94,22 @@ export function FichaFunil({ card, etapaPedida, opcoes, onFechar }: Props) {
     onSuccess: () => {
       showSuccessToast("Card atualizado.")
       qc.invalidateQueries({ queryKey: ["funil"] })
+      qc.invalidateQueries({ queryKey: ["agenda"] })
       qc.invalidateQueries({ queryKey: ["funil-ficha", card?.id] })
       onFechar()
+    },
+    onError: (e) => showErrorToast(erro(e)),
+  })
+
+  const feito = useMutation({
+    mutationFn: () =>
+      FunilService.followUpFeito({ negocioId: card!.id, requestBody: {} }),
+    onSuccess: () => {
+      showSuccessToast("Follow-up concluído e anotado no card.")
+      setF((x) => ({ ...x, proxima_acao: "", proxima_acao_em: null }))
+      qc.invalidateQueries({ queryKey: ["funil"] })
+      qc.invalidateQueries({ queryKey: ["agenda"] })
+      qc.invalidateQueries({ queryKey: ["funil-ficha", card?.id] })
     },
     onError: (e) => showErrorToast(erro(e)),
   })
@@ -222,7 +236,7 @@ export function FichaFunil({ card, etapaPedida, opcoes, onFechar }: Props) {
                   />
                 </Campo>
               </div>
-              <Campo id="acao" label="Próxima ação">
+              <Campo id="acao" label="Próxima ação (follow-up)">
                 <Input
                   id="acao"
                   placeholder="ex.: Ligar para a sócia"
@@ -240,6 +254,24 @@ export function FichaFunil({ card, etapaPedida, opcoes, onFechar }: Props) {
                   }
                 />
               </Campo>
+              {card?.proxima_acao_em && (
+                <div className="flex items-center justify-between gap-2 rounded-md border bg-muted/40 p-2 text-xs">
+                  <span className="text-muted-foreground">
+                    {card.proxima_acao_origem === "agente"
+                      ? "O lead pediu este retorno (marcado pela IA). "
+                      : ""}
+                    Você recebe o lembrete no WhatsApp na hora marcada.
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={feito.isPending}
+                    onClick={() => feito.mutate()}
+                  >
+                    Follow-up feito
+                  </Button>
+                </div>
+              )}
               <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={onFechar}>
                   Fechar

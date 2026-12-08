@@ -46,6 +46,7 @@ const formSchema = z
     numeros: z.array(z.string()).optional(),
     conta_id: z.number().optional(),
     exporta_tudo: z.boolean().optional(),
+    celular_aviso: z.string().optional(),
     is_active: z.boolean().optional(),
   })
   .refine((data) => !data.password || data.password === data.confirm_password, {
@@ -76,6 +77,7 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
       numeros: user.numeros ?? [],
       conta_id: user.conta_id ?? undefined,
       exporta_tudo: user.exporta_tudo ?? false,
+      celular_aviso: user.celular_aviso ?? "",
       is_active: user.is_active,
     },
   })

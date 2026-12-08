@@ -47,6 +47,7 @@ const formSchema = z
     numeros: z.array(z.string()),
     conta_id: z.number().optional(),
     exporta_tudo: z.boolean(),
+    celular_aviso: z.string().optional(),
     is_active: z.boolean(),
   })
   .refine((data) => data.password === data.confirm_password, {
@@ -73,6 +74,7 @@ const AddUser = () => {
       perfil: "vendedor",
       numeros: [],
       exporta_tudo: false,
+      celular_aviso: "",
       is_active: false,
     },
   })
