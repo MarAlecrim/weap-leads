@@ -98,3 +98,25 @@ Feito: contas separadas (item 1) no CRM, com a tela Admin → Contas.
 **Disparo dos clientes e travas (03/12/2026):** um workflow só (`02 - Clientto - Disparo dos números de clientes`, a cada 15 min) dispara por todos os números de clientes, chamando um sub-workflow por número; não há mais cópia por número. A primeira mensagem usa o roteiro da conta e diz que o contato veio do cadastro público de CNPJ. Travas no banco: aquecimento (20 no 1º dia de disparo, +10 por dia de disparo até o teto de 40), 1 lead por número a cada 15 min, só em dias úteis das 8h às 17h47 e fora de feriado, pausa automática com 3 pedidos para parar em 24 h ou 10% em 7 dias (só a WEAP retoma, em Admin → Números), número desconectado não dispara e o responsável recebe aviso. O agente passa a dizer "cadastro público de CNPJ" quando perguntam de onde veio o contato de um lead da Receita. Aviso de memória do servidor da Evolution acima de 75% para o Márcio (`n8n/monitor-memoria`). O app.clientto.com.br aponta para o mesmo CRM. Instalação: `n8n/atualizacao-disparo-clientes/LEIA-ME.md`.
 
 Fica para depois: cobrança pelo Asaas, cadastro aberto ao público, workflow único também para os números da WEAP, termos de uso revisados por advogado.
+
+## Follow-up com lembretes (08/12/2026, proposta, issue #45)
+
+Objetivo: nenhum combinado com lead é esquecido. Quando o lead diz "me procura mês que vem", "volta a falar em março" ou "me liga sexta", isso vira um follow-up com data, e o vendedor (WEAP ou cliente do Clientto) é lembrado no dia.
+
+**O que é um follow-up.** É a "próxima ação" que o card do funil já tem (texto + data e hora), com três coisas novas: quem é lembrado (o responsável do card; sem responsável, o responsável do número), de onde veio (à mão ou pelo agente) e se já foi avisado. Um follow-up por card: ao concluir, o vendedor marca "feito" (vira nota no card) e pode já marcar o próximo.
+
+**Como entra na agenda.**
+1. À mão, na ficha do card (campo que já existe) ou num botão "Agendar follow-up" na tela de Conversas.
+2. Pelo agente: quando o lead pede contato mais tarde, o agente "03" grava a data em `sdr_leads` (`retornar_em` + o que foi pedido, em uma frase), responde algo como "combinado, te procuro em março" e para de insistir. A sincronia do CRM cria o follow-up no card. Data vaga: "mês que vem" = primeiro dia útil do mês seguinte às 9h; "mais pra frente"/"depois" sem data = 30 dias; "semana que vem" = segunda às 9h. Sem hora = 9h. Sempre horário de Brasília, em dia útil e fora de feriado.
+3. Lead com follow-up marcado não volta para o disparo nem recebe mensagem automática até a data.
+
+**Como lembra.**
+- No dia e hora marcados, mensagem no WhatsApp do vendedor, como o aviso de lead interessado de hoje: nome da empresa, o que foi combinado e o link da conversa no CRM. Sai pelo mesmo número do lead. Para isso cada usuário ganha o campo "Celular para avisos"; sem ele, vai para o celular de aviso do número.
+- Às 8h de cada dia útil, um resumo para cada vendedor com os follow-ups do dia e os atrasados.
+- No CRM: menu novo **Agenda** com Atrasados, Hoje, Próximos 7 dias e Mais tarde, cada linha com empresa, combinado, data, responsável e botões Abrir conversa, Feito e Remarcar. No funil e no Painel o atrasado continua em vermelho, como já é.
+
+**Onde roda.** O CRM guarda tudo (tabela `crm_negocio`, migração alembic) e manda os avisos por um verificador a cada 5 minutos dentro da própria api, usando a Evolution que o CRM já usa nas Conversas. No n8n muda só o agente "03" (prompt + gravar `retornar_em`) e uma coluna nova em `sdr_leads`. Cada conta do Clientto só vê e só é lembrada dos follow-ups dela.
+
+**Instalação (quando o código estiver pronto):** SQL em `weap_sdr` (coluna `retornar_em`), arquivo do agente para colar no n8n e deploy do CRM (api + web), com comandos prontos em `n8n/atualizacao-follow-up/LEIA-ME.md`.
+
+**Fora desta etapa:** mensagem automática da IA para lead que parou de responder (re-engajamento); vários follow-ups abertos no mesmo card; Google Agenda.
