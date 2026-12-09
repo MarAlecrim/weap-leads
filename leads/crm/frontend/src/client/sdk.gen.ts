@@ -3,7 +3,218 @@
 import type { CancelablePromise } from './core/CancelablePromise';
 import { OpenAPI } from './core/OpenAPI';
 import { request as __request } from './core/request';
-import type { ContasMinhaResponse, ContasLerTermosResponse, ContasLerPrivacidadeResponse, ContasAceitarTermosData, ContasAceitarTermosResponse, ContasMeuRoteiroResponse, ContasSalvarMeuRoteiroData, ContasSalvarMeuRoteiroResponse, ContasListarResponse, ContasCriarData, ContasCriarResponse, ContasAlterarData, ContasAlterarResponse, ConversasConversasData, ConversasConversasResponse, FunilOpcoesResponse, FunilDesempenhoData, FunilDesempenhoResponse, FunilFunilData, FunilFunilResponse, FunilFichaData, FunilFichaResponse, FunilAtualizarData, FunilAtualizarResponse, FunilNovaNotaData, FunilNovaNotaResponse, FunilResponderData, FunilResponderResponse, FunilLigarIaData, FunilLigarIaResponse, LeadsOpcoesResponse, LeadsBuscarData, LeadsBuscarResponse, LeadsClientesResponse, LeadsFilaResponse, LeadsNumerosData, LeadsNumerosResponse, LeadsCriarNumeroData, LeadsCriarNumeroResponse, LeadsConexaoDosNumerosResponse, LeadsAlterarNumeroData, LeadsAlterarNumeroResponse, LeadsRetomarDisparoData, LeadsRetomarDisparoResponse, LeadsNichosResponse, LeadsCriarNichoData, LeadsCriarNichoResponse, LeadsAlterarNichoData, LeadsAlterarNichoResponse, LeadsApagarNichoData, LeadsApagarNichoResponse, LeadsListaDeDescadastroData, LeadsListaDeDescadastroResponse, LeadsDescadastrarData, LeadsDescadastrarResponse, LeadsTirarDoDescadastroData, LeadsTirarDoDescadastroResponse, LeadsFichaData, LeadsFichaResponse, LeadsMandarParaDisparoData, LeadsMandarParaDisparoResponse, LeadsPlanilhaData, LeadsPlanilhaResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, PainelPainelResponse, PrivateCreateUserData, PrivateCreateUserResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse, WhatsappMeusNumerosResponse, WhatsappConectarNumeroData, WhatsappConectarNumeroResponse, WhatsappSituacaoDoNumeroData, WhatsappSituacaoDoNumeroResponse, WhatsappDesconectarNumeroData, WhatsappDesconectarNumeroResponse, WhatsappExcluirNumeroData, WhatsappExcluirNumeroResponse } from './types.gen';
+import type { AgendaAgendaData, AgendaAgendaResponse, CampanhasListarResponse, CampanhasCriarData, CampanhasCriarResponse, CampanhasObterData, CampanhasObterResponse, CampanhasAlterarData, CampanhasAlterarResponse, CampanhasIniciarData, CampanhasIniciarResponse, CampanhasCompletarData, CampanhasCompletarResponse, CampanhasPausarData, CampanhasPausarResponse, CampanhasRetomarData, CampanhasRetomarResponse, CampanhasEncerrarData, CampanhasEncerrarResponse, ContasMinhaResponse, ContasLerTermosResponse, ContasLerPrivacidadeResponse, ContasAceitarTermosData, ContasAceitarTermosResponse, ContasMeuRoteiroResponse, ContasSalvarMeuRoteiroData, ContasSalvarMeuRoteiroResponse, ContasListarResponse, ContasCriarData, ContasCriarResponse, ContasAlterarData, ContasAlterarResponse, ConversasConversasData, ConversasConversasResponse, FunilOpcoesResponse, FunilDesempenhoData, FunilDesempenhoResponse, FunilFunilData, FunilFunilResponse, FunilFichaData, FunilFichaResponse, FunilAtualizarData, FunilAtualizarResponse, FunilNovaNotaData, FunilNovaNotaResponse, FunilResponderData, FunilResponderResponse, FunilLigarIaData, FunilLigarIaResponse, FunilFollowUpFeitoData, FunilFollowUpFeitoResponse, LeadsOpcoesResponse, LeadsBuscarData, LeadsBuscarResponse, LeadsClientesResponse, LeadsFilaResponse, LeadsNumerosData, LeadsNumerosResponse, LeadsCriarNumeroData, LeadsCriarNumeroResponse, LeadsConexaoDosNumerosResponse, LeadsAlterarNumeroData, LeadsAlterarNumeroResponse, LeadsRetomarDisparoData, LeadsRetomarDisparoResponse, LeadsNichosResponse, LeadsCriarNichoData, LeadsCriarNichoResponse, LeadsAlterarNichoData, LeadsAlterarNichoResponse, LeadsApagarNichoData, LeadsApagarNichoResponse, LeadsListaDeDescadastroData, LeadsListaDeDescadastroResponse, LeadsDescadastrarData, LeadsDescadastrarResponse, LeadsTirarDoDescadastroData, LeadsTirarDoDescadastroResponse, LeadsFichaData, LeadsFichaResponse, LeadsMandarParaDisparoData, LeadsMandarParaDisparoResponse, LeadsPlanilhaData, LeadsPlanilhaResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, PainelPainelResponse, PrivateCreateUserData, PrivateCreateUserResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse, WhatsappMeusNumerosResponse, WhatsappConectarNumeroData, WhatsappConectarNumeroResponse, WhatsappSituacaoDoNumeroData, WhatsappSituacaoDoNumeroResponse, WhatsappDesconectarNumeroData, WhatsappDesconectarNumeroResponse, WhatsappExcluirNumeroData, WhatsappExcluirNumeroResponse } from './types.gen';
+
+export class AgendaService {
+    /**
+     * Agenda
+     * Follow-ups que a pessoa pode ver (o vendedor só os dele), do mais antigo para o mais novo.
+     * @param data The data for the request.
+     * @param data.soMeus
+     * @returns Agenda Successful Response
+     * @throws ApiError
+     */
+    public static agenda(data: AgendaAgendaData = {}): CancelablePromise<AgendaAgendaResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/agenda/',
+            query: {
+                so_meus: data.soMeus
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+}
+
+export class CampanhasService {
+    /**
+     * Listar
+     * @returns Campanhas Successful Response
+     * @throws ApiError
+     */
+    public static listar(): CancelablePromise<CampanhasListarResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/campanhas/'
+        });
+    }
+    
+    /**
+     * Criar
+     * Cria a campanha como rascunho. Os leads só entram na fila ao iniciar.
+     * @param data The data for the request.
+     * @param data.requestBody
+     * @returns Campanha Successful Response
+     * @throws ApiError
+     */
+    public static criar(data: CampanhasCriarData): CancelablePromise<CampanhasCriarResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/campanhas/',
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Obter
+     * @param data The data for the request.
+     * @param data.campanhaId
+     * @returns Campanha Successful Response
+     * @throws ApiError
+     */
+    public static obter(data: CampanhasObterData): CancelablePromise<CampanhasObterResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/campanhas/{campanha_id}',
+            path: {
+                campanha_id: data.campanhaId
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Alterar
+     * @param data The data for the request.
+     * @param data.campanhaId
+     * @param data.requestBody
+     * @returns Campanha Successful Response
+     * @throws ApiError
+     */
+    public static alterar(data: CampanhasAlterarData): CancelablePromise<CampanhasAlterarResponse> {
+        return __request(OpenAPI, {
+            method: 'PUT',
+            url: '/api/v1/campanhas/{campanha_id}',
+            path: {
+                campanha_id: data.campanhaId
+            },
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Iniciar
+     * Põe na fila os melhores leads do filtro (até a quantidade) e a campanha começa a rodar.
+     * Gasta 1 crédito por lead, como o "Mandar para o disparo".
+     * @param data The data for the request.
+     * @param data.campanhaId
+     * @param data.requestBody
+     * @returns Enchimento Successful Response
+     * @throws ApiError
+     */
+    public static iniciar(data: CampanhasIniciarData): CancelablePromise<CampanhasIniciarResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/campanhas/{campanha_id}/iniciar',
+            path: {
+                campanha_id: data.campanhaId
+            },
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Completar
+     * Põe mais leads do mesmo filtro na campanha.
+     * @param data The data for the request.
+     * @param data.campanhaId
+     * @param data.requestBody
+     * @returns Enchimento Successful Response
+     * @throws ApiError
+     */
+    public static completar(data: CampanhasCompletarData): CancelablePromise<CampanhasCompletarResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/campanhas/{campanha_id}/completar',
+            path: {
+                campanha_id: data.campanhaId
+            },
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Pausar
+     * Os leads que esperam param de sair; os que já estão saindo terminam.
+     * @param data The data for the request.
+     * @param data.campanhaId
+     * @returns Campanha Successful Response
+     * @throws ApiError
+     */
+    public static pausar(data: CampanhasPausarData): CancelablePromise<CampanhasPausarResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/campanhas/{campanha_id}/pausar',
+            path: {
+                campanha_id: data.campanhaId
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Retomar
+     * @param data The data for the request.
+     * @param data.campanhaId
+     * @returns Campanha Successful Response
+     * @throws ApiError
+     */
+    public static retomar(data: CampanhasRetomarData): CancelablePromise<CampanhasRetomarResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/campanhas/{campanha_id}/retomar',
+            path: {
+                campanha_id: data.campanhaId
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Encerrar
+     * Tira da fila os leads que ainda não saíram (voltam para a base). Não devolve créditos.
+     * @param data The data for the request.
+     * @param data.campanhaId
+     * @returns Campanha Successful Response
+     * @throws ApiError
+     */
+    public static encerrar(data: CampanhasEncerrarData): CancelablePromise<CampanhasEncerrarResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/campanhas/{campanha_id}/encerrar',
+            path: {
+                campanha_id: data.campanhaId
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+}
 
 export class ContasService {
     /**
@@ -361,6 +572,30 @@ export class FunilService {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v1/funil/{negocio_id}/ia',
+            path: {
+                negocio_id: data.negocioId
+            },
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Follow Up Feito
+     * Follow-up feito: vira nota no card; com data, o próximo já entra na agenda.
+     * @param data The data for the request.
+     * @param data.negocioId
+     * @param data.requestBody
+     * @returns Card Successful Response
+     * @throws ApiError
+     */
+    public static followUpFeito(data: FunilFollowUpFeitoData): CancelablePromise<FunilFollowUpFeitoResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/funil/{negocio_id}/follow-up/feito',
             path: {
                 negocio_id: data.negocioId
             },

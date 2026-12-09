@@ -20,7 +20,9 @@ import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
 import { Route as LayoutFunilRouteImport } from './routes/_layout/funil'
 import { Route as LayoutConversasRouteImport } from './routes/_layout/conversas'
 import { Route as LayoutClientesRouteImport } from './routes/_layout/clientes'
+import { Route as LayoutCampanhasRouteImport } from './routes/_layout/campanhas'
 import { Route as LayoutBuscaRouteImport } from './routes/_layout/busca'
+import { Route as LayoutAgendaRouteImport } from './routes/_layout/agenda'
 import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
 
 const TermosRoute = TermosRouteImport.update({
@@ -77,9 +79,19 @@ const LayoutClientesRoute = LayoutClientesRouteImport.update({
   path: '/clientes',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutCampanhasRoute = LayoutCampanhasRouteImport.update({
+  id: '/campanhas',
+  path: '/campanhas',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutBuscaRoute = LayoutBuscaRouteImport.update({
   id: '/busca',
   path: '/busca',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutAgendaRoute = LayoutAgendaRouteImport.update({
+  id: '/agenda',
+  path: '/agenda',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutAdminRoute = LayoutAdminRouteImport.update({
@@ -96,7 +108,9 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/termos': typeof TermosRoute
   '/admin': typeof LayoutAdminRoute
+  '/agenda': typeof LayoutAgendaRoute
   '/busca': typeof LayoutBuscaRoute
+  '/campanhas': typeof LayoutCampanhasRoute
   '/clientes': typeof LayoutClientesRoute
   '/conversas': typeof LayoutConversasRoute
   '/funil': typeof LayoutFunilRoute
@@ -109,7 +123,9 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/termos': typeof TermosRoute
   '/admin': typeof LayoutAdminRoute
+  '/agenda': typeof LayoutAgendaRoute
   '/busca': typeof LayoutBuscaRoute
+  '/campanhas': typeof LayoutCampanhasRoute
   '/clientes': typeof LayoutClientesRoute
   '/conversas': typeof LayoutConversasRoute
   '/funil': typeof LayoutFunilRoute
@@ -125,7 +141,9 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/termos': typeof TermosRoute
   '/_layout/admin': typeof LayoutAdminRoute
+  '/_layout/agenda': typeof LayoutAgendaRoute
   '/_layout/busca': typeof LayoutBuscaRoute
+  '/_layout/campanhas': typeof LayoutCampanhasRoute
   '/_layout/clientes': typeof LayoutClientesRoute
   '/_layout/conversas': typeof LayoutConversasRoute
   '/_layout/funil': typeof LayoutFunilRoute
@@ -142,7 +160,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/termos'
     | '/admin'
+    | '/agenda'
     | '/busca'
+    | '/campanhas'
     | '/clientes'
     | '/conversas'
     | '/funil'
@@ -155,7 +175,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/termos'
     | '/admin'
+    | '/agenda'
     | '/busca'
+    | '/campanhas'
     | '/clientes'
     | '/conversas'
     | '/funil'
@@ -170,7 +192,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/termos'
     | '/_layout/admin'
+    | '/_layout/agenda'
     | '/_layout/busca'
+    | '/_layout/campanhas'
     | '/_layout/clientes'
     | '/_layout/conversas'
     | '/_layout/funil'
@@ -266,11 +290,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutClientesRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/campanhas': {
+      id: '/_layout/campanhas'
+      path: '/campanhas'
+      fullPath: '/campanhas'
+      preLoaderRoute: typeof LayoutCampanhasRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/busca': {
       id: '/_layout/busca'
       path: '/busca'
       fullPath: '/busca'
       preLoaderRoute: typeof LayoutBuscaRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/agenda': {
+      id: '/_layout/agenda'
+      path: '/agenda'
+      fullPath: '/agenda'
+      preLoaderRoute: typeof LayoutAgendaRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/admin': {
@@ -285,7 +323,9 @@ declare module '@tanstack/react-router' {
 
 interface LayoutRouteChildren {
   LayoutAdminRoute: typeof LayoutAdminRoute
+  LayoutAgendaRoute: typeof LayoutAgendaRoute
   LayoutBuscaRoute: typeof LayoutBuscaRoute
+  LayoutCampanhasRoute: typeof LayoutCampanhasRoute
   LayoutClientesRoute: typeof LayoutClientesRoute
   LayoutConversasRoute: typeof LayoutConversasRoute
   LayoutFunilRoute: typeof LayoutFunilRoute
@@ -295,7 +335,9 @@ interface LayoutRouteChildren {
 
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutAdminRoute: LayoutAdminRoute,
+  LayoutAgendaRoute: LayoutAgendaRoute,
   LayoutBuscaRoute: LayoutBuscaRoute,
+  LayoutCampanhasRoute: LayoutCampanhasRoute,
   LayoutClientesRoute: LayoutClientesRoute,
   LayoutConversasRoute: LayoutConversasRoute,
   LayoutFunilRoute: LayoutFunilRoute,

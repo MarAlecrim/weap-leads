@@ -24,6 +24,7 @@ import { handleError } from "@/utils"
 const formSchema = z.object({
   full_name: z.string().max(30).optional(),
   email: z.email({ message: "Invalid email address" }),
+  celular_aviso: z.string().optional(),
 })
 
 type FormData = z.infer<typeof formSchema>
@@ -41,6 +42,7 @@ const UserInformation = () => {
     defaultValues: {
       full_name: currentUser?.full_name ?? undefined,
       email: currentUser?.email,
+      celular_aviso: currentUser?.celular_aviso ?? "",
     },
   })
 
@@ -70,6 +72,9 @@ const UserInformation = () => {
     }
     if (data.email !== currentUser?.email) {
       updateData.email = data.email
+    }
+    if ((data.celular_aviso ?? "") !== (currentUser?.celular_aviso ?? "")) {
+      updateData.celular_aviso = data.celular_aviso || null
     }
 
     mutation.mutate(updateData)
@@ -132,6 +137,37 @@ const UserInformation = () => {
                 <FormItem>
                   <FormLabel>Email</FormLabel>
                   <p className="py-2 truncate max-w-sm">{field.value}</p>
+                </FormItem>
+              )
+            }
+          />
+
+          <FormField
+            control={form.control}
+            name="celular_aviso"
+            render={({ field }) =>
+              editMode ? (
+                <FormItem>
+                  <FormLabel>Celular para avisos (WhatsApp)</FormLabel>
+                  <FormControl>
+                    <Input placeholder="ex.: 41 99999-9999" {...field} />
+                  </FormControl>
+                  <p className="text-muted-foreground text-xs">
+                    Recebe os lembretes de follow-up e o resumo das 8h.
+                  </p>
+                  <FormMessage />
+                </FormItem>
+              ) : (
+                <FormItem>
+                  <FormLabel>Celular para avisos (WhatsApp)</FormLabel>
+                  <p
+                    className={cn(
+                      "py-2 truncate max-w-sm",
+                      !field.value && "text-muted-foreground",
+                    )}
+                  >
+                    {field.value || "Não informado"}
+                  </p>
                 </FormItem>
               )
             }

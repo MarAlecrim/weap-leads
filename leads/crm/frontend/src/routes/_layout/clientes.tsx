@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, redirect } from "@tanstack/react-router"
 
-import { LeadsService } from "@/client"
+import { LeadsService, UsersService } from "@/client"
 import { Badge } from "@/components/ui/badge"
 import {
   Table,
@@ -15,6 +15,13 @@ import { tituloAba } from "@/lib/marca"
 
 export const Route = createFileRoute("/_layout/clientes")({
   component: Clientes,
+  // só o administrador (gestor e vendedor não veem os clientes atuais)
+  beforeLoad: async () => {
+    const user = await UsersService.readUserMe()
+    if (!(user.is_superuser || user.perfil === "admin")) {
+      throw redirect({ to: "/" })
+    }
+  },
   head: () => ({ meta: [{ title: tituloAba("Clientes atuais") }] }),
 })
 

@@ -169,6 +169,16 @@ function Conversas() {
                   disabled={!ficha}
                   onClick={() => setCardAberto(true)}
                 >
+                  {ficha?.proxima_acao_em
+                    ? `Follow-up ${dataHora(ficha.proxima_acao_em)}`
+                    : "Agendar follow-up"}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!ficha}
+                  onClick={() => setCardAberto(true)}
+                >
                   Abrir card
                 </Button>
               </div>

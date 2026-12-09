@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Send } from "lucide-react"
 import { useState } from "react"
-import { LeadsService, type Numero } from "@/client"
+import { CampanhasService, LeadsService, type Numero } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -20,7 +20,7 @@ import { avisaSemCreditos, eSemCreditos } from "./Creditos"
 const numero = new Intl.NumberFormat("pt-BR")
 
 /** "Weap-7533 · 7533 · Fabiano · SP" */
-function descreve(n: Numero) {
+export function descreve(n: Numero) {
   const final = n.numero.slice(-4)
   const partes = [n.instancia]
   if (final && !n.instancia.includes(final)) partes.push(final)
@@ -49,8 +49,17 @@ export function MandarDisparo({
   const [aberto, setAberto] = useState(false)
   const [quais, setQuais] = useState<"marcados" | "todos">("todos")
   // quem dispara: automático pela regra de estados, ou só os números escolhidos
-  const [modo, setModo] = useState<"auto" | "escolhidos">("auto")
+  const [modo, setModo] = useState<"auto" | "escolhidos" | "campanha">("auto")
   const [escolhidos, setEscolhidos] = useState<string[]>([])
+  const [campanha, setCampanha] = useState<number | null>(null)
+  const { data: dasCampanhas } = useQuery({
+    queryKey: ["campanhas"],
+    queryFn: () => CampanhasService.listar(),
+    enabled: aberto,
+  })
+  const campanhas = (dasCampanhas?.campanhas ?? []).filter((c) =>
+    ["rodando", "pausada"].includes(c.situacao),
+  )
   const { data: numeros } = useQuery({
     queryKey: ["numeros"],
     queryFn: () => LeadsService.numeros(),
@@ -66,6 +75,7 @@ export function MandarDisparo({
           cnpjs: quais === "marcados" ? marcados : [],
           pular_disparo: true,
           instancias: modo === "escolhidos" ? escolhidos : [],
+          campanha_id: modo === "campanha" ? campanha : null,
         },
       }),
     onSuccess: (r) => {
@@ -80,6 +90,7 @@ export function MandarDisparo({
       onFeito()
       qc.invalidateQueries({ queryKey: ["leads"] })
       qc.invalidateQueries({ queryKey: ["fila"] })
+      qc.invalidateQueries({ queryKey: ["campanhas"] })
     },
     onError: (e: unknown) => {
       const sem = eSemCreditos(e)
@@ -96,6 +107,7 @@ export function MandarDisparo({
   const abrir = () => {
     setQuais(marcados.length ? "marcados" : "todos")
     setModo("auto")
+    setCampanha(null)
     // sugestão: os números que atendem o estado filtrado
     setEscolhidos(
       (numeros ?? [])
@@ -189,6 +201,41 @@ export function MandarDisparo({
                   Só estes números
                 </Label>
               </label>
+              {campanhas.length > 0 && (
+                <label
+                  className="flex items-center gap-2"
+                  htmlFor="modo-campanha"
+                >
+                  <input
+                    id="modo-campanha"
+                    type="radio"
+                    className="accent-primary"
+                    checked={modo === "campanha"}
+                    onChange={() => {
+                      setModo("campanha")
+                      setCampanha((c) => c ?? campanhas[0].id)
+                    }}
+                  />
+                  <Label htmlFor="modo-campanha" className="font-normal">
+                    Numa campanha (os números e a oferta dela)
+                  </Label>
+                </label>
+              )}
+              {modo === "campanha" && (
+                <select
+                  aria-label="Campanha"
+                  className="ml-6 h-9 rounded-md border border-input bg-transparent px-3 text-sm dark:bg-input/30"
+                  value={campanha ?? ""}
+                  onChange={(e) => setCampanha(Number(e.target.value))}
+                >
+                  {campanhas.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nome}
+                      {c.situacao === "pausada" ? " (pausada)" : ""}
+                    </option>
+                  ))}
+                </select>
+              )}
               {modo === "escolhidos" && (
                 <div className="grid max-h-48 gap-2 overflow-y-auto pl-6">
                   {numeros.map((n) => (
@@ -230,7 +277,8 @@ export function MandarDisparo({
             <Button
               disabled={
                 mandar.isPending ||
-                (modo === "escolhidos" && !escolhidos.length)
+                (modo === "escolhidos" && !escolhidos.length) ||
+                (modo === "campanha" && !campanha)
               }
               onClick={() => mandar.mutate()}
             >

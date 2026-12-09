@@ -56,6 +56,10 @@ Começo da fase 3. Menu Conversas com a aba "Esperando você": o vendedor lê a 
 
 Próximos passos da caixa: link da conversa no aviso de lead interessado, ouvir áudio e ver imagem do lead, transcrição de áudio, resumo da IA ao assumir, respostas prontas e mandar arquivo.
 
+### Números por usuário (09/12/2026)
+
+Gestor com números atribuídos e vendedor só veem e só usam os números de WhatsApp deles, também na API: filtros (Conversas, Funil, Painel, Desempenho), "Mandar para o disparo" (sem escolha, vai pelos números dele, nunca no automático de todos), campanhas (só aparecem as que usam algum número dele; no modal ele só marca os dele, os números de outros que já estavam na campanha continuam). Gestor sem número atribuído continua vendo tudo. "Clientes atuais" é só do administrador.
+
 ## Clientto: o CRM vendido como serviço (30/11/2026)
 
 Plano de negócio (preços, concorrentes, LGPD, fases): https://claude.ai/artifact/1GvCjcS3iuVUcSw1fuZYCN
@@ -98,3 +102,49 @@ Feito: contas separadas (item 1) no CRM, com a tela Admin → Contas.
 **Disparo dos clientes e travas (03/12/2026):** um workflow só (`02 - Clientto - Disparo dos números de clientes`, a cada 15 min) dispara por todos os números de clientes, chamando um sub-workflow por número; não há mais cópia por número. A primeira mensagem usa o roteiro da conta e diz que o contato veio do cadastro público de CNPJ. Travas no banco: aquecimento (20 no 1º dia de disparo, +10 por dia de disparo até o teto de 40), 1 lead por número a cada 15 min, só em dias úteis das 8h às 17h47 e fora de feriado, pausa automática com 3 pedidos para parar em 24 h ou 10% em 7 dias (só a WEAP retoma, em Admin → Números), número desconectado não dispara e o responsável recebe aviso. O agente passa a dizer "cadastro público de CNPJ" quando perguntam de onde veio o contato de um lead da Receita. Aviso de memória do servidor da Evolution acima de 75% para o Márcio (`n8n/monitor-memoria`). O app.clientto.com.br aponta para o mesmo CRM. Instalação: `n8n/atualizacao-disparo-clientes/LEIA-ME.md`.
 
 Fica para depois: cobrança pelo Asaas, cadastro aberto ao público, workflow único também para os números da WEAP, termos de uso revisados por advogado.
+
+## Follow-up com lembretes (08/12/2026, aprovado, issue #45)
+
+Objetivo: nenhum combinado com lead é esquecido. Quando o lead diz "me procura mês que vem", "volta a falar em março" ou "me liga sexta", isso vira um follow-up com data, e o vendedor (WEAP ou cliente do Clientto) é lembrado no dia.
+
+**O que é um follow-up.** É a "próxima ação" que o card do funil já tem (texto + data e hora), com três coisas novas: quem é lembrado (o responsável do card; sem responsável, o responsável do número), de onde veio (à mão ou pelo agente) e se já foi avisado. Um follow-up por card: ao concluir, o vendedor marca "feito" (vira nota no card) e pode já marcar o próximo.
+
+**Como entra na agenda.**
+1. À mão, na ficha do card (campo que já existe) ou num botão "Agendar follow-up" na tela de Conversas.
+2. Pelo agente: quando o lead pede contato mais tarde, o agente "03" grava a data em `sdr_leads` (`retornar_em` + o que foi pedido, em uma frase), responde algo como "combinado, te procuro em março" e para de insistir. A sincronia do CRM cria o follow-up no card. Data vaga: "mês que vem" = primeiro dia útil do mês seguinte às 9h; "mais pra frente"/"depois" sem data = 30 dias; "semana que vem" = segunda às 9h. Sem hora = 9h. Sempre horário de Brasília, em dia útil e fora de feriado.
+3. Lead com follow-up marcado não volta para o disparo nem recebe mensagem automática até a data.
+
+**Como lembra.**
+- No dia e hora marcados, mensagem no WhatsApp do vendedor, como o aviso de lead interessado de hoje: nome da empresa, o que foi combinado e o link da conversa no CRM. Sai pelo mesmo número do lead. Para isso cada usuário ganha o campo "Celular para avisos"; sem ele, vai para o celular de aviso do número.
+- Às 8h de cada dia útil, um resumo para cada vendedor com os follow-ups do dia e os atrasados.
+- No CRM: menu novo **Agenda** com Atrasados, Hoje, Próximos 7 dias e Mais tarde, cada linha com empresa, combinado, data, responsável e botões Abrir conversa, Feito e Remarcar. No funil e no Painel o atrasado continua em vermelho, como já é.
+
+**Onde roda.** O CRM guarda tudo (tabela `crm_negocio`, migração alembic) e manda os avisos por um verificador a cada 5 minutos dentro da própria api, usando a Evolution que o CRM já usa nas Conversas. No n8n muda só o agente "03" (prompt + gravar `retornar_em`) e uma coluna nova em `sdr_leads`. Cada conta do Clientto só vê e só é lembrada dos follow-ups dela.
+
+**Instalação (quando o código estiver pronto):** SQL em `weap_sdr` (coluna `retornar_em`), arquivo do agente para colar no n8n e deploy do CRM (api + web), com comandos prontos em `n8n/atualizacao-follow-up/LEIA-ME.md`.
+
+Detalhes da implementação: o lembrete sai pelo número de avisos do agente (`sdr_config.instancia_avisos`), ou pelo número do lead se ele não existir; lembrete que passou mais de 2 dias sem sair (CRM parado) não sai mais, fica só na Agenda; o resumo das 8h sai até o meio-dia se o CRM estava parado às 8h; o que já estava vencido antes da instalação não gera lembrete. O vendedor que remarca uma data trazida do agente não perde a remarcação (a mesma data do agente não volta por cima). Pedir para retomar depois deixa de ser "sem interesse" para o agente.
+
+**Fora desta etapa:** mensagem automática da IA para lead que parou de responder (re-engajamento); vários follow-ups abertos no mesmo card; Google Agenda.
+
+## Campanhas (08/12/2026, aprovado, issue #37)
+
+Objetivo: em vez de mandar leads soltos para o disparo, o vendedor (WEAP ou cliente do Clientto) monta uma **campanha**: para quem, onde, com qual oferta e por quais números. Dá para pausar, retomar e ver o resultado de cada uma. Cada conta só vê e só usa as campanhas e os números dela.
+
+**O que tem numa campanha.**
+- Nome (ex.: "Oficinas PR dezembro").
+- Público: os filtros da busca que já existem (nicho/CNAE, estado, cidade, porte, nota, só com celular), guardados na campanha.
+- Números: um ou mais números de WhatsApp da conta que vão disparar. Só eles disparam os leads da campanha (como a escolha de números do "Mandar para o disparo" de hoje).
+- Oferta: um texto curto do que oferecer nesta campanha (ex.: "site + Instagram para oficinas, case Garage 03"). Entra no roteiro da conta, tanto na primeira mensagem quanto no agente que responde. Vazio = roteiro da conta, como hoje.
+- Tamanho: quantos leads colocar (até 3.000 por vez), sempre dentro das travas do número: aquecimento, teto diário, horário comercial.
+- Situação: rascunho, rodando, pausada, encerrada.
+
+**Como os leads entram.** Ao iniciar, a campanha pega os leads do filtro até o tamanho escolhido, pula quem já está no disparo da conta ou no descadastro e gasta 1 crédito por lead, como o "Mandar para o disparo" (lead já liberado no mês não gasta de novo). Botão "Completar" puxa mais leads do mesmo filtro depois. O "Mandar para o disparo" da busca passa a perguntar "em qual campanha?" (ou cria uma nova com os marcados).
+
+**Como dispara.** `sdr_campanhas` no weap_sdr (conta, nome, números, oferta, limite por dia, situação) e `sdr_fila.campanha_id`. O número só pega lead de campanha rodando em que ele está; pausar a campanha para na hora (os leads que esperam passam para `pausado`). Número em mais de uma campanha pega o lead de nota mais alta entre elas. Leads antigos da fila, sem campanha, seguem a regra de hoje (números escolhidos ou por estado). O lead da campanha entra na fila com os números dela em `sdr_fila.instancias`, então o "Pega lead da fila" dos workflows não muda; só a primeira mensagem e o agente "03" passam a ler a oferta da campanha. Encerrar tira da fila quem não recebeu mensagem (volta para a base; o crédito gasto não volta).
+
+**Resultado.** Menu novo **Campanhas** com a lista e, em cada uma: total, na fila, pausados, enviados, responderam, interessados, pediram para parar e pulados. Na Busca, o botão **Criar campanha** usa os filtros da busca.
+
+**Instalação (quando o código estiver pronto):** SQL no weap_sdr, ajuste da primeira mensagem e do agente "03" no n8n (com backup) e deploy do CRM (api + web), com comandos prontos em `n8n/atualizacao-campanhas/LEIA-ME.md`.
+
+**Fora desta etapa:** campanha contínua que vai puxando leads novos sozinha todo dia (Márcio escolheu leva fixa + Completar); limite próprio de leads por dia; agendar início e fim; teste A/B de mensagens; imagem ou vídeo próprio por campanha (hoje vem do nicho/case); campanha nas Conversas e no card do funil.

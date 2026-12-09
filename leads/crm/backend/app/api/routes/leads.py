@@ -13,7 +13,7 @@ from sqlmodel import select
 from app import contas, creditos
 from app.api.deps import CurrentUser, SessionDep, e_admin_weap, get_current_weap_admin
 from app.leads import evolution, repo, texto
-from app.models import CONTA_WEAP, Conta
+from app.models import CONTA_WEAP, Conta, User
 
 router = APIRouter(prefix="/leads", tags=["leads"])
 
@@ -109,6 +109,8 @@ class PlanilhaPedido(BaseModel):
     pular_disparo: bool = True
     # só no "Mandar para o disparo": números que vão disparar esta lista (vazio = por estado)
     instancias: list[str] = []
+    # só no "Mandar para o disparo": campanha dos leads (os números passam a ser os dela)
+    campanha_id: int | None = None
 
 
 class Numero(BaseModel):
@@ -388,9 +390,14 @@ def buscar(
 
 @router.get("/clientes", response_model=list[Cliente])
 def clientes(session: SessionDep, u: CurrentUser) -> Any:
-    """Clientes atuais da Weap e o perfil deles na Receita (base da nota). Só a conta da WEAP."""
+    """Clientes atuais da Weap e o perfil deles na Receita (base da nota). Só a conta da WEAP,
+    e só o administrador (gestor e vendedor não veem)."""
     if u.conta_id != CONTA_WEAP:
         return []
+    if not (u.is_superuser or u.perfil == "admin"):
+        raise HTTPException(
+            status_code=403, detail="Só o administrador vê os clientes atuais."
+        )
     return [Cliente(**c) for c in repo.clientes(session)]
 
 
@@ -405,7 +412,8 @@ def fila(session: SessionDep, u: CurrentUser) -> Any:
 def numeros(session: SessionDep, u: CurrentUser, todas: bool = False) -> Any:
     """Números de WhatsApp do disparo da conta, com os estados de cada um
     (vazio se o banco do agente não estiver ligado). Com todas=true, o administrador da WEAP
-    recebe os números de todas as contas (tela Admin → Números), com o nome da conta."""
+    recebe os números de todas as contas (tela Admin → Números), com o nome da conta.
+    Gestor com números e vendedor recebem só os números atribuídos a eles."""
     r = repo.numeros()
     if r is None:
         return None
@@ -428,7 +436,13 @@ def numeros(session: SessionDep, u: CurrentUser, todas: bool = False) -> Any:
             )
             for n in r
         ]
-    return [Numero(**n) for n in r if contas.do_numero(m, n["instancia"]) == u.conta_id]
+    p = contas.permitidos(u)
+    return [
+        Numero(**n)
+        for n in r
+        if contas.do_numero(m, n["instancia"]) == u.conta_id
+        and (p is None or n["instancia"] in p)
+    ]
 
 
 @router.get(
@@ -617,13 +631,31 @@ def ficha(session: SessionDep, u: CurrentUser, cnpj: str, oferta: str = "geral")
 
 
 def _instancias_da_conta(
-    session: SessionDep, conta_id: int, escolhidas: list[str]
+    session: SessionDep, u: User, escolhidas: list[str]
 ) -> list[str]:
+    """Números que vão disparar: só da conta e, para gestor com números e vendedor, só os dele.
+    Sem escolha: a WEAP manda no automático (por estado); quem tem números atribuídos manda pelos
+    dele; o cliente, por todos os números ligados da conta."""
+    conta_id = u.conta_id
     m = contas.mapa(session)
     if fora := [i for i in escolhidas if i and contas.do_numero(m, i) != conta_id]:
         raise HTTPException(
             status_code=422, detail=f"Número de outra conta: {', '.join(fora)}"
         )
+    p = contas.permitidos(u)
+    if p is not None:
+        if alheios := [i for i in escolhidas if i and i not in p]:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Número não atribuído a você: {', '.join(alheios)}",
+            )
+        if not escolhidas:
+            escolhidas = contas.filtra(m, p, conta_id)
+            if not escolhidas:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Você ainda não tem número de WhatsApp atribuído para o disparo.",
+                )
     if conta_id == CONTA_WEAP or escolhidas:
         return escolhidas
     ligados = {n["instancia"] for n in (repo.numeros() or []) if n["ativo"]}
@@ -643,7 +675,15 @@ def mandar_para_disparo(
     """Coloca os leads (marcados ou do filtro, até 3.000) na fila do disparo do n8n.
     Só com números da conta; o cliente sem escolha manda para todos os números ligados dele."""
     _exige_marcados(u, pedido)
-    instancias = _instancias_da_conta(session, u.conta_id, pedido.instancias)
+    if pedido.campanha_id is not None:
+        from app.api.routes import campanhas as rotas_campanhas
+
+        c = rotas_campanhas._da_conta(u, pedido.campanha_id)
+        linhas = _linhas_do_pedido(session, u, pedido)
+        return FilaResultado(
+            **rotas_campanhas.por_na_fila(session, u, c, linhas, _registro(pedido))
+        )
+    instancias = _instancias_da_conta(session, u, pedido.instancias)
     linhas = _linhas_do_pedido(session, u, pedido)
     candidatos = [r["cnpj"] for r in linhas if r["whatsapp"] and not r["no_disparo"]]
     creditos.confere(

@@ -14,6 +14,7 @@ import {
   FormItem,
   FormLabel,
 } from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
 import useAuth from "@/hooks/useAuth"
 import { CONTA_WEAP, eAdminWeap, useContas } from "@/hooks/useContas"
 
@@ -100,6 +101,26 @@ export function PerfilCampos<T extends FieldValues>({
           </FormItem>
         )}
       />
+      <FormField
+        control={control}
+        name={"celular_aviso" as Path<T>}
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Celular para avisos (WhatsApp)</FormLabel>
+            <FormControl>
+              <Input
+                placeholder="ex.: 41 99999-9999"
+                value={field.value ?? ""}
+                onChange={(e) => field.onChange(e.target.value)}
+              />
+            </FormControl>
+            <p className="text-muted-foreground text-xs">
+              Recebe os lembretes de follow-up e o resumo das 8h. Vazio: vai
+              para o celular de aviso do número.
+            </p>
+          </FormItem>
+        )}
+      />
       {weap && (
         <FormField
           control={control}
@@ -139,7 +160,7 @@ export function PerfilCampos<T extends FieldValues>({
             return (
               <FormItem>
                 <FormLabel>Números de WhatsApp</FormLabel>
-                <div className="grid gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {numeros.map((n) => (
                     <label
                       key={n.id}
