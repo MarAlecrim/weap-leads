@@ -105,7 +105,7 @@ const AddUser = () => {
           Adicionar usuário
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="flex max-h-[90vh] flex-col sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Adicionar usuário</DialogTitle>
           <DialogDescription>
@@ -113,8 +113,11 @@ const AddUser = () => {
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
-            <div className="grid gap-4 py-4">
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="flex min-h-0 flex-1 flex-col"
+          >
+            <div className="-mx-6 grid min-h-0 flex-1 gap-4 overflow-y-auto px-6 py-4">
               <FormField
                 control={form.control}
                 name="email"
@@ -212,7 +215,7 @@ const AddUser = () => {
               />
             </div>
 
-            <DialogFooter>
+            <DialogFooter className="border-t pt-4">
               <DialogClose asChild>
                 <Button variant="outline" disabled={mutation.isPending}>
                   Cancel

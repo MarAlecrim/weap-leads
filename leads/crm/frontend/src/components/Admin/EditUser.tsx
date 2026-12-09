@@ -114,16 +114,19 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
         <Pencil />
         Edit User
       </DropdownMenuItem>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="flex max-h-[90vh] flex-col sm:max-w-2xl">
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="flex min-h-0 flex-1 flex-col"
+          >
             <DialogHeader>
               <DialogTitle>Edit User</DialogTitle>
               <DialogDescription>
                 Update the user details below.
               </DialogDescription>
             </DialogHeader>
-            <div className="grid gap-4 py-4">
+            <div className="-mx-6 grid min-h-0 flex-1 gap-4 overflow-y-auto px-6 py-4">
               <FormField
                 control={form.control}
                 name="email"
@@ -214,7 +217,7 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
               />
             </div>
 
-            <DialogFooter>
+            <DialogFooter className="border-t pt-4">
               <DialogClose asChild>
                 <Button variant="outline" disabled={mutation.isPending}>
                   Cancel

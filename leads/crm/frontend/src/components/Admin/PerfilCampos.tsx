@@ -160,7 +160,7 @@ export function PerfilCampos<T extends FieldValues>({
             return (
               <FormItem>
                 <FormLabel>Números de WhatsApp</FormLabel>
-                <div className="grid gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {numeros.map((n) => (
                     <label
                       key={n.id}
