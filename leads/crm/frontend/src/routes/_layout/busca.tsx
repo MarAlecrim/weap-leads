@@ -57,10 +57,11 @@ import {
 import useAuth from "@/hooks/useAuth"
 import { CONTA_WEAP } from "@/hooks/useContas"
 import useCustomToast from "@/hooks/useCustomToast"
+import { tituloAba } from "@/lib/marca"
 
 export const Route = createFileRoute("/_layout/busca")({
   component: Busca,
-  head: () => ({ meta: [{ title: "Busca de leads - Weap" }] }),
+  head: () => ({ meta: [{ title: tituloAba("Busca de leads") }] }),
 })
 
 const numero = new Intl.NumberFormat("pt-BR")

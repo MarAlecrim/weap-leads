@@ -4,6 +4,7 @@ import { Bot } from "lucide-react"
 import { useState } from "react"
 
 import { AgendaService, FunilService, type ItemAgenda } from "@/client"
+import { tituloAba } from "@/lib/marca"
 import { dataHora } from "@/components/Conversas/Chat"
 import { deInput, paraInput } from "@/components/Funil/util"
 import { Badge } from "@/components/ui/badge"
@@ -15,7 +16,7 @@ import { cn } from "@/lib/utils"
 
 export const Route = createFileRoute("/_layout/agenda")({
   component: Agenda,
-  head: () => ({ meta: [{ title: "Agenda - Weap" }] }),
+  head: () => ({ meta: [{ title: tituloAba("Agenda") }] }),
 })
 
 const erro = (e: unknown) =>

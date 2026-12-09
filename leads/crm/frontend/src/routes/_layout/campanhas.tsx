@@ -4,6 +4,7 @@ import { Megaphone, Pause, Pencil, Play, Plus, Square } from "lucide-react"
 import { useState } from "react"
 
 import { type Campanha, CampanhasService, LeadsService } from "@/client"
+import { tituloAba } from "@/lib/marca"
 import { FormCampanha } from "@/components/Campanhas/FormCampanha"
 import { erro, resumoFiltros, SITUACOES } from "@/components/Campanhas/util"
 import { avisaSemCreditos, eSemCreditos } from "@/components/Leads/Creditos"
@@ -24,7 +25,7 @@ import { cn } from "@/lib/utils"
 
 export const Route = createFileRoute("/_layout/campanhas")({
   component: Campanhas,
-  head: () => ({ meta: [{ title: "Campanhas - Weap" }] }),
+  head: () => ({ meta: [{ title: tituloAba("Campanhas") }] }),
 })
 
 const numero = new Intl.NumberFormat("pt-BR")

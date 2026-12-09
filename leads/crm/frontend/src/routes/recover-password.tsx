@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input"
 import { LoadingButton } from "@/components/ui/loading-button"
 import { isLoggedIn } from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
+import { tituloAba } from "@/lib/marca"
 import { handleError } from "@/utils"
 
 const formSchema = z.object({
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/recover-password")({
   head: () => ({
     meta: [
       {
-        title: "Recover Password - Weap",
+        title: tituloAba("Recover Password"),
       },
     ],
   }),

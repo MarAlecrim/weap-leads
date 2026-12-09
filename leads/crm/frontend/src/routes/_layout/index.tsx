@@ -13,11 +13,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { tituloAba } from "@/lib/marca"
 import { cn } from "@/lib/utils"
 
 export const Route = createFileRoute("/_layout/")({
   component: Painel,
-  head: () => ({ meta: [{ title: "Painel - Weap" }] }),
+  head: () => ({ meta: [{ title: tituloAba("Painel") }] }),
 })
 
 const numero = new Intl.NumberFormat("pt-BR")

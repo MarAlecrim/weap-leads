@@ -16,6 +16,7 @@ import PendingUsers from "@/components/Pending/PendingUsers"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import useAuth from "@/hooks/useAuth"
 import { eAdminWeap, useContas } from "@/hooks/useContas"
+import { tituloAba } from "@/lib/marca"
 
 function getUsersQueryOptions() {
   return {
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/_layout/admin")({
   head: () => ({
     meta: [
       {
-        title: "Admin - Weap",
+        title: tituloAba("Admin"),
       },
     ],
   }),
