@@ -37,6 +37,23 @@ def numeros(session: Session, conta_id: int) -> list[str]:
     return sorted(i for i, c in mapa(session).items() if c == conta_id)
 
 
+def permitidos(u: User) -> list[str] | None:
+    """Números (instâncias) que o usuário pode ver e usar. None = todos os da conta.
+    Administrador: todos. Gestor sem número atribuído: todos. Gestor com números e vendedor:
+    só os atribuídos a ele (vale para filtros, disparo, campanhas, conversas e funil)."""
+    if u.is_superuser or u.perfil == "admin":
+        return None
+    if u.perfil == "gestor" and not u.numeros:
+        return None
+    return list(u.numeros or [])
+
+
+def so_permitidos(u: User, instancias: Iterable[str]) -> list[str]:
+    """Filtra a lista pelos números que o usuário pode usar (mantém a ordem)."""
+    p = permitidos(u)
+    return [i for i in instancias if p is None or i in p]
+
+
 def visiveis(
     session: Session, u: User, ve_tudo: bool
 ) -> tuple[list[str] | None, list[str] | None]:
