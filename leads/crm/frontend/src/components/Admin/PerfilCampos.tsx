@@ -6,7 +6,7 @@ import {
   useWatch,
 } from "react-hook-form"
 
-import { FunilService } from "@/client"
+import { LeadsService, type Numero } from "@/client"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   FormControl,
@@ -30,18 +30,30 @@ export const nomeDoPerfil = (id: string | undefined) =>
 const selectCls =
   "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-input/30"
 
+/** Últimos 4 dígitos do número (ou do nome da instância, se o número não estiver cadastrado). */
+const final4 = (s: string) => s.replace(/\D/g, "").slice(-4) || s
+
+const rotulo = (n: Numero) => {
+  const fim = final4(n.numero || n.instancia)
+  return n.responsavel ? `${fim} · ${n.responsavel}` : fim
+}
+
 /** Perfil (admin, gestor, vendedor) e os números de WhatsApp do usuário, no cadastro do Admin. */
 export function PerfilCampos<T extends FieldValues>({
   control,
 }: {
   control: Control<T>
 }) {
+  // os números cadastrados hoje em Admin > Números (sdr_instancias), não os que só aparecem no funil
   const { data } = useQuery({
-    queryKey: ["funil-opcoes"],
-    queryFn: () => FunilService.opcoes(),
+    queryKey: ["numeros"],
+    queryFn: () => LeadsService.numeros(),
     staleTime: 60_000,
   })
-  const numeros = data?.numeros ?? []
+  const numeros = (data ?? []).map((n) => ({
+    id: n.instancia,
+    nome: rotulo(n),
+  }))
   const { user: eu } = useAuth()
   const weap = eAdminWeap(eu)
   const { data: contas } = useContas(weap)
@@ -157,11 +169,19 @@ export function PerfilCampos<T extends FieldValues>({
           name={"numeros" as Path<T>}
           render={({ field }) => {
             const marcados: string[] = field.value ?? []
+            // número já excluído que ainda está marcado: aparece para poder desmarcar
+            const ids = new Set(numeros.map((n) => n.id))
+            const lista = [
+              ...numeros,
+              ...marcados
+                .filter((i) => !ids.has(i))
+                .map((i) => ({ id: i, nome: `${final4(i)} (excluído)` })),
+            ]
             return (
               <FormItem>
                 <FormLabel>Números de WhatsApp</FormLabel>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {numeros.map((n) => (
+                  {lista.map((n) => (
                     <label
                       key={n.id}
                       className="flex items-center gap-2 text-sm"
@@ -182,7 +202,7 @@ export function PerfilCampos<T extends FieldValues>({
                       {n.nome}
                     </label>
                   ))}
-                  {!numeros.length && (
+                  {!lista.length && (
                     <p className="text-muted-foreground text-sm">
                       Nenhum número encontrado no banco do agente.
                     </p>
