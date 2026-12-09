@@ -14,6 +14,7 @@ SELECT 'case', 'image', 'https://leads.weap.com.br/midia/' || v.k || '-case.jpg'
     ('goldenit',    'Imagem do case GoldenIT (ERP para indústrias de alimentos): site feito pela WEAP.', 'GoldenIT: site feito pela WEAP.'),
     ('trinity',     'Imagem do case Igreja Trinity (Curitiba): site feito pela WEAP.', 'Igreja Trinity: site feito pela WEAP.'),
     ('soreluz',     'Imagem do case Soreluz (locação de guindastes): site e atendimento com IA feitos pela WEAP.', 'Soreluz: site feito pela WEAP.'),
+    ('amadigi',     'Imagem do case Alessandra Amadigi Arquitetura (projetos de alto padrão no PR e SC): site feito pela WEAP.', 'Alessandra Amadigi Arquitetura: site feito pela WEAP.'),
     ('simplestv',   'Imagem do case SimplesTV (sinalização digital): site e redes sociais feitos pela WEAP.', 'SimplesTV: site feito pela WEAP.')
   ) AS v(k, descricao, legenda)
  WHERE NOT EXISTS (SELECT 1 FROM sdr_midias m WHERE m.url = 'https://leads.weap.com.br/midia/' || v.k || '-case.jpg');
