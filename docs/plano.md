@@ -56,6 +56,10 @@ Começo da fase 3. Menu Conversas com a aba "Esperando você": o vendedor lê a 
 
 Próximos passos da caixa: link da conversa no aviso de lead interessado, ouvir áudio e ver imagem do lead, transcrição de áudio, resumo da IA ao assumir, respostas prontas e mandar arquivo.
 
+### Números por usuário (09/12/2026)
+
+Gestor com números atribuídos e vendedor só veem e só usam os números de WhatsApp deles, também na API: filtros (Conversas, Funil, Painel, Desempenho), "Mandar para o disparo" (sem escolha, vai pelos números dele, nunca no automático de todos), campanhas (só aparecem as que usam algum número dele; no modal ele só marca os dele, os números de outros que já estavam na campanha continuam). Gestor sem número atribuído continua vendo tudo. "Clientes atuais" é só do administrador.
+
 ## Clientto: o CRM vendido como serviço (30/11/2026)
 
 Plano de negócio (preços, concorrentes, LGPD, fases): https://claude.ai/artifact/1GvCjcS3iuVUcSw1fuZYCN

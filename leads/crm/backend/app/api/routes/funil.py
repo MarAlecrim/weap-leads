@@ -139,7 +139,8 @@ class NegocioAtualiza(BaseModel):
 
 
 def ve_tudo(u: User) -> bool:
-    return u.is_superuser or u.perfil in ("admin", "gestor")
+    """Admin e gestor sem números atribuídos veem tudo; gestor com números e vendedor, só os dele."""
+    return contas.permitidos(u) is None
 
 
 def _visiveis(stmt: SelectOfScalar[Negocio], u: User) -> SelectOfScalar[Negocio]:
@@ -306,7 +307,7 @@ def opcoes(session: SessionDep, u: CurrentUser) -> Any:
             ],
             key=lambda i: i.nome,
         ),
-        numeros=[Item(id=k, nome=v) for k, v in numeros.items()],
+        numeros=[Item(id=k, nome=numeros[k]) for k in contas.so_permitidos(u, numeros)],
         ordens=[Item(id=k, nome=v) for k, v in ORDENS.items()],
     )
 

@@ -1,5 +1,7 @@
 """Campanhas do disparo: público e região (filtros da busca), números, oferta, pausar e resultado.
-Cada conta só vê e só mexe nas campanhas dela (ver app.leads.campanhas)."""
+Cada conta só vê e só mexe nas campanhas dela (ver app.leads.campanhas). Gestor com números e
+vendedor só veem as campanhas que usam algum número deles (ou que eles criaram sem número) e só
+marcam os números deles."""
 
 from datetime import datetime
 from typing import Any
@@ -7,7 +9,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from app import creditos
+from app import contas, creditos
 from app.api.deps import CurrentUser, SessionDep
 from app.api.routes.leads import (
     PlanilhaPedido,
@@ -85,11 +87,23 @@ def _limpa(session: SessionDep, u: CurrentUser, dados: CampanhaDados) -> dict[st
     d["filtros"] = {k: v for k, v in d["filtros"].items() if v not in (None, "", [])}
     d["filtros"].pop("pagina", None)
     d["instancias"] = list(dict.fromkeys(i for i in d["instancias"] if i))
-    _instancias_da_conta(session, u.conta_id, d["instancias"])  # só números da conta
+    _instancias_da_conta(
+        session, u, d["instancias"]
+    )  # só números da conta / do usuário
     _filtros_do_pedido(
         session, u, PlanilhaPedido(filtros=d["filtros"])
     )  # filtro válido
     return d
+
+
+def ve_campanha(u: CurrentUser, c: dict[str, Any]) -> bool:
+    """A campanha usa algum número do usuário (ou ele a criou ainda sem número)."""
+    p = contas.permitidos(u)
+    if p is None:
+        return True
+    if not c["instancias"]:
+        return bool(c.get("criado_por")) and c["criado_por"] == u.email
+    return any(i in p for i in c["instancias"])
 
 
 def _da_conta(u: CurrentUser, campanha_id: int) -> dict[str, Any]:
@@ -97,7 +111,7 @@ def _da_conta(u: CurrentUser, campanha_id: int) -> dict[str, Any]:
         c = campanhas.obter(u.conta_id, campanha_id)
     except Exception as e:
         raise _erro(e)
-    if not c:
+    if not c or not ve_campanha(u, c):
         raise HTTPException(status_code=404, detail="Campanha não encontrada")
     return c
 
@@ -109,7 +123,9 @@ def listar(u: CurrentUser) -> Any:
     try:
         return Campanhas(
             disponivel=True,
-            campanhas=[Campanha(**c) for c in campanhas.listar(u.conta_id)],
+            campanhas=[
+                Campanha(**c) for c in campanhas.listar(u.conta_id) if ve_campanha(u, c)
+            ],
         )
     except Exception as e:
         raise _erro(e)
@@ -135,7 +151,20 @@ def criar(session: SessionDep, u: CurrentUser, dados: CampanhaDados) -> Any:
 def alterar(
     session: SessionDep, u: CurrentUser, campanha_id: int, dados: CampanhaDados
 ) -> Any:
+    p = contas.permitidos(u)
+    antes: list[str] = []
+    if p is not None:
+        # a tela devolve também os números de outros vendedores que já estavam na campanha:
+        # quem tem números atribuídos só mexe nos dele, os outros continuam como estavam
+        antes = _da_conta(u, campanha_id)["instancias"]
+        dados.instancias = contas.so_permitidos(u, dados.instancias)
+        if not dados.instancias and any(i not in p for i in antes):
+            raise HTTPException(
+                status_code=422, detail="Deixe pelo menos um número seu na campanha."
+            )
     d = _limpa(session, u, dados)
+    if p is not None:
+        d["instancias"] += [i for i in antes if i not in p and i not in d["instancias"]]
     try:
         if not campanhas.alterar(u.conta_id, campanha_id, d):
             raise HTTPException(status_code=404, detail="Campanha não encontrada")
@@ -161,7 +190,13 @@ def por_na_fila(
         raise HTTPException(
             status_code=422, detail="Escolha pelo menos um número para a campanha."
         )
-    instancias = _instancias_da_conta(session, u.conta_id, c["instancias"])
+    # quem tem números atribuídos põe os leads só nos números dele que estão na campanha
+    minhas = contas.so_permitidos(u, c["instancias"])
+    if not minhas:
+        raise HTTPException(
+            status_code=403, detail="Nenhum número desta campanha é seu."
+        )
+    instancias = _instancias_da_conta(session, u, minhas)
     candidatos = [r["cnpj"] for r in linhas if r["whatsapp"] and not r["no_disparo"]]
     creditos.confere(
         session, u.conta_id, len(creditos.a_pagar(session, u.conta_id, candidatos))
@@ -251,6 +286,7 @@ def completar(
 
 
 def _muda(u: CurrentUser, campanha_id: int, acao: str) -> Campanha:
+    _da_conta(u, campanha_id)  # existe e o usuário pode vê-la
     try:
         n = campanhas.mudar(u.conta_id, campanha_id, acao)
     except Exception as e:
