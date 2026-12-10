@@ -1,12 +1,14 @@
 COLE NO CAMPO "Query" DO NODE "Checa lead no banco" de CADA um dos 5 disparos (apague o que tem).
-O campo "Query Parameters" continua igual.
+No campo "Query Parameters" use:
+={{ [ String($('Loop Over Items').first().json.telefone || ''), String($('Dados_Evolution').first().json.instancia || ''), String($('Loop Over Items').first().json.cidade || '') ] }}
+($3 = cidade do lead: feriado municipal só vale para leads daquela cidade.)
 
-SELECT (sdr_feriado_hoje() IS NOT NULL
+SELECT ((SELECT f.nome FROM sdr_feriados f WHERE f.data = (now() AT TIME ZONE 'America/Sao_Paulo')::date AND (to_jsonb(f)->>'cidade' IS NULL OR lower(to_jsonb(f)->>'cidade') = lower(btrim($3))) ORDER BY (to_jsonb(f)->>'cidade') NULLS FIRST LIMIT 1) IS NOT NULL
         OR coalesce(bool_or(l.opt_out OR sdr_em_conversa(l.status) OR (outro.dono IS NOT NULL)), false)) AS pular,
        -- Em feriado a linha fica para o próximo dia útil: não envia e não marca nada na planilha.
-       (sdr_feriado_hoje() IS NOT NULL
+       ((SELECT f.nome FROM sdr_feriados f WHERE f.data = (now() AT TIME ZONE 'America/Sao_Paulo')::date AND (to_jsonb(f)->>'cidade' IS NULL OR lower(to_jsonb(f)->>'cidade') = lower(btrim($3))) ORDER BY (to_jsonb(f)->>'cidade') NULLS FIRST LIMIT 1) IS NOT NULL
         OR coalesce(bool_or(outro.dono IS NOT NULL AND NOT (l.opt_out OR sdr_em_conversa(l.status))), false)) AS deixar_para_dono,
-       coalesce('feriado: ' || sdr_feriado_hoje(), max(CASE WHEN l.status = 'bot' THEN 'número é robô ou atendimento automático'
+       coalesce('feriado: ' || (SELECT f.nome FROM sdr_feriados f WHERE f.data = (now() AT TIME ZONE 'America/Sao_Paulo')::date AND (to_jsonb(f)->>'cidade' IS NULL OR lower(to_jsonb(f)->>'cidade') = lower(btrim($3))) ORDER BY (to_jsonb(f)->>'cidade') NULLS FIRST LIMIT 1), max(CASE WHEN l.status = 'bot' THEN 'número é robô ou atendimento automático'
                 WHEN l.opt_out THEN 'pediu para não receber'
                 WHEN sdr_em_conversa(l.status) THEN 'já está conversando (' || l.status || ')'
                 WHEN outro.dono IS NOT NULL THEN 'já é lead do número ' || outro.dono END)) AS motivo,
