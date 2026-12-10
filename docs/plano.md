@@ -80,7 +80,7 @@ Decisões do Márcio:
 5. **Travas contra bloqueio:**
     - aquecimento: número novo começa com 20 contatos por dia e sobe 10 por dia até o teto do plano;
     - teto de contatos por número por dia e intervalo mínimo entre mensagens;
-    - só em dias úteis e horário comercial (regra de feriados que já existe);
+    - só em dias úteis e horário comercial (regra de feriados que já existe; desde 10/12/2026 feriado municipal, como 8/9 em Curitiba e 10/12 em Londrina, só trava leads daquela cidade);
     - pausa automática do número quando ele cai (monitor de conexão que já existe) ou quando muitos leads pedem para parar;
     - lista única de descadastro (`sdr_descadastro`): quem pede para parar sai para todas as contas, e o "Pega lead da fila" pula esse telefone;
     - na tela de conectar, aviso e aceite: o número é do cliente, o risco de bloqueio é dele, e as recomendações (chip já usado, foto e nome da empresa, não usar o número principal).
