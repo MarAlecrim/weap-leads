@@ -1,4 +1,4 @@
-"""Gestor com números e vendedor só veem e só usam os números de WhatsApp atribuídos a eles
+"""Gestor (com a equipe dele) e vendedor só veem e só usam os números de WhatsApp atribuídos a eles
 (filtros, disparo, campanhas, funil); "Clientes atuais" é só do administrador."""
 
 from collections.abc import Generator
@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
-from sqlmodel import Session, col, delete
+from sqlmodel import Session, col, delete, select
 
 from app import contas, crud
 from app.api.routes import campanhas as rotas_campanhas
@@ -32,7 +32,7 @@ def _user(perfil: str, numeros: list[str] | None = None) -> User:
 
 def test_numeros_permitidos() -> None:
     assert contas.permitidos(_user("admin", ["A"])) is None
-    assert contas.permitidos(_user("gestor")) is None
+    assert contas.permitidos(_user("gestor")) == []  # só o administrador vê todos
     assert contas.permitidos(_user("gestor", ["A", "B"])) == ["A", "B"]
     assert contas.permitidos(_user("vendedor", ["A"])) == ["A"]
     assert contas.permitidos(_user("vendedor")) == []
@@ -186,3 +186,65 @@ def test_campanhas_do_gestor(
     r = client.put(f"{API}/campanhas/1", headers=h, json=dados)
     assert r.status_code == 200, r.text
     assert salvo["instancias"] == ["Weap-7001", "Weap-7002"]
+
+
+def test_gestor_ve_a_equipe_e_vendedor_so_o_dele(
+    client: TestClient, db: Session, gestor: dict[str, Any]
+) -> None:
+    """Issue #61: gestor vê os vendedores que ele gerencia; vendedor não vê os outros."""
+    g = gestor["user"]
+    senha = random_lower_string()
+    vend = crud.create_user(
+        session=db,
+        user_create=UserCreate(
+            email=random_email(),
+            password=senha,
+            perfil="vendedor",
+            numeros=["Weap-7002"],
+            gestor_id=g.id,
+        ),
+    )
+    outro = crud.create_user(
+        session=db,
+        user_create=UserCreate(
+            email=random_email(),
+            password=random_lower_string(),
+            perfil="vendedor",
+            numeros=["Weap-7003"],
+        ),
+    )
+    db.add(
+        Negocio(
+            chave="5597000000003",
+            nome="Card do 7003",
+            instancia="Weap-7003",
+            etapa="respondeu",
+        )
+    )
+    db.commit()
+    try:
+        assert contas.permitidos(g, db) == ["Weap-7001", "Weap-7002"]
+        h = _h(client, gestor)
+        r = client.get(f"{API}/funil/opcoes", headers=h).json()
+        assert {n["id"] for n in r["numeros"]} >= {"Weap-7001", "Weap-7002"}
+        assert "Weap-7003" not in {n["id"] for n in r["numeros"]}
+        assert {x["id"] for x in r["responsaveis"]} == {str(g.id), str(vend.id)}
+        cards = client.get(f"{API}/funil/", headers=h).json()["colunas"]
+        nomes = {c["nome"] for col_ in cards for c in col_["cards"]}
+        assert {"Card do 7001", "Card do 7002"} <= nomes and "Card do 7003" not in nomes
+
+        hv = user_authentication_headers(
+            client=client, email=vend.email, password=senha
+        )
+        r = client.get(f"{API}/funil/opcoes", headers=hv).json()
+        assert {n["id"] for n in r["numeros"]} == {"Weap-7002"}
+        # vendedor: ele e o gestor dele, nunca os outros vendedores
+        assert {x["id"] for x in r["responsaveis"]} == {str(vend.id), str(g.id)}
+        card = db.exec(select(Negocio).where(Negocio.chave == "5597000000002")).one()
+        r = client.patch(
+            f"{API}/funil/{card.id}", headers=hv, json={"responsavel_id": str(outro.id)}
+        )
+        assert r.status_code == 403
+    finally:
+        db.execute(delete(User).where(col(User.id).in_([vend.id, outro.id])))
+        db.commit()

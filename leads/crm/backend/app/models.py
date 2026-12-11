@@ -30,7 +30,7 @@ class UserBase(SQLModel):
     is_active: bool = True
     is_superuser: bool = False
     full_name: str | None = Field(default=None, max_length=255)
-    # admin (vê e configura tudo), gestor (vê tudo) ou vendedor (só os seus leads)
+    # admin (vê e configura tudo), gestor (os seus e os da equipe dele) ou vendedor (só os seus)
     perfil: str = Field(default="vendedor", max_length=20)
     # instâncias da Evolution (números de WhatsApp) deste usuário, ex. "Weap-Fabiano-7187"
     numeros: list[str] = Field(
@@ -42,6 +42,13 @@ class UserBase(SQLModel):
     exporta_tudo: bool = False
     # celular que recebe no WhatsApp os lembretes de follow-up (só dígitos, com DDD)
     celular_aviso: str | None = Field(default=None, max_length=20)
+    # gestor que gerencia este vendedor: o gestor vê os leads e os números da equipe dele
+    gestor_id: uuid.UUID | None = Field(
+        default=None,
+        sa_column=Column(
+            Uuid, ForeignKey("user.id", ondelete="SET NULL"), nullable=True, index=True
+        ),
+    )
 
     @field_validator("celular_aviso")
     @classmethod

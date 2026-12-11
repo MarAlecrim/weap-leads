@@ -70,9 +70,8 @@ function Funil() {
     queryFn: () => FunilService.opcoes(),
     staleTime: 60_000,
   })
-  const meusNumeros = (opcoes?.numeros ?? []).filter(
-    (n) => !vendedor || (eu?.numeros ?? []).includes(n.id),
-  )
+  // a API já manda só os números que a pessoa pode ver (vendedor: os dele; gestor: os da equipe)
+  const meusNumeros = opcoes?.numeros ?? []
 
   const { data, isLoading, isFetching } = useQuery({
     queryKey: ["funil", f, limites],
@@ -134,7 +133,7 @@ function Funil() {
       </div>
 
       <div className="flex flex-wrap items-end gap-2">
-        {!vendedor && (
+        {!vendedor && (opcoes?.responsaveis.length ?? 0) > 1 && (
           <select
             aria-label="Responsável"
             className={cn(selectCls, "w-auto")}

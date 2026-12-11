@@ -685,7 +685,8 @@ export class LeadsService {
     
     /**
      * Clientes
-     * Clientes atuais da Weap e o perfil deles na Receita (base da nota). Só a conta da WEAP.
+     * Clientes atuais da Weap e o perfil deles na Receita (base da nota). Só a conta da WEAP,
+     * e só o administrador (gestor e vendedor não veem).
      * @returns Cliente Successful Response
      * @throws ApiError
      */
@@ -714,6 +715,7 @@ export class LeadsService {
      * Números de WhatsApp do disparo da conta, com os estados de cada um
      * (vazio se o banco do agente não estiver ligado). Com todas=true, o administrador da WEAP
      * recebe os números de todas as contas (tela Admin → Números), com o nome da conta.
+     * Gestor com números e vendedor recebem só os números atribuídos a eles.
      * @param data The data for the request.
      * @param data.todas
      * @returns unknown Successful Response
