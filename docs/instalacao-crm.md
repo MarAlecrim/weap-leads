@@ -242,12 +242,16 @@ git pull
 ```
 
 ```
-scp -r leads/crm leads/docker-compose.yml leads/.env.exemplo root@2.29.100.74:/opt/weap-leads/novos/
+git archive -o assinatura.tar HEAD leads/crm leads/docker-compose.yml
+```
+
+```
+scp assinatura.tar root@37.60.227.24:/opt/weap-leads/
 ```
 
 ### 3. No servidor
 
-Entre com `ssh root@2.29.100.74` e rode um bloco por vez.
+Entre com `ssh root@37.60.227.24` e rode um bloco por vez.
 
 Guarde uma cópia:
 
@@ -257,8 +261,18 @@ cd /opt/weap-leads && mkdir -p backup-assinatura && cp -r docker-compose.yml crm
 
 Copie os arquivos novos:
 
+Abra o pacote e confira o que muda no docker-compose (só devem aparecer linhas `>` com CLIENTTO, ASAAS e TESTE; se aparecer outra coisa, pare e confira):
+
 ```
-cd /opt/weap-leads && cp -r novos/crm . && cp novos/docker-compose.yml .
+cd /opt/weap-leads && rm -rf novos-assinatura && mkdir novos-assinatura && tar -xf assinatura.tar -C novos-assinatura
+```
+
+```
+cd /opt/weap-leads && diff docker-compose.yml novos-assinatura/leads/docker-compose.yml
+```
+
+```
+cd /opt/weap-leads && cp -r novos-assinatura/leads/crm . && cp novos-assinatura/leads/docker-compose.yml .
 ```
 
 Invente um token para o webhook (copie o que aparecer, vai usar no passo 4):
