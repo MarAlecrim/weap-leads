@@ -1,0 +1,85 @@
+# CI: confere o CRM (leads/crm) em todo pull request.
+# Na main, quem chama este CI é o deploy.yml, antes de instalar no servidor.
+name: CI
+
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    name: Backend (testes e lint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_DB: leads
+          POSTGRES_USER: leads
+          POSTGRES_PASSWORD: ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U leads"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # banco descartável do CI; nada aqui é segredo
+      POSTGRES_SERVER: localhost
+      POSTGRES_USER: leads
+      POSTGRES_PASSWORD: ci
+      POSTGRES_DB: leads
+      PGPASSWORD: ci
+      FIRST_SUPERUSER: admin@example.com
+      FIRST_SUPERUSER_PASSWORD: senha-do-ci-123
+      SECRET_KEY: chave-do-ci-so-para-testes-0123456789
+      LEMBRETES_LIGADOS: "false"
+    defaults:
+      run:
+        working-directory: leads/crm/backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.10" # a mesma do backend/Dockerfile
+          enable-cache: true
+          cache-dependency-glob: leads/crm/uv.lock
+      - name: Instalar dependências
+        run: uv sync --frozen
+      - name: Lint (ruff e mypy)
+        run: |
+          uv run ruff check app
+          uv run ruff format --check app
+          uv run mypy app
+      - name: Preparar o banco (schema receita e migrações)
+        run: |
+          psql -h localhost -U leads -d leads -v ON_ERROR_STOP=1 -q -f ../../banco/01-estrutura.sql
+          uv run alembic upgrade head
+      - name: Testes
+        run: uv run pytest -q -W ignore
+
+  frontend:
+    name: Frontend (biome e build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: leads/crm/frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - name: Instalar dependências
+        run: bun install --frozen-lockfile
+      - name: Biome
+        run: bunx biome ci --no-errors-on-unmatched --files-ignore-unknown=true ./
+      - name: Build
+        run: bun run build

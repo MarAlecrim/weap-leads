@@ -185,17 +185,14 @@ def _existe(s: Session) -> bool:
 
 
 def _tem_colunas_filtro(s: Session) -> bool:
-    return (
-        s.execute(
-            text(
-                "SELECT count(*) FROM information_schema.columns "
-                "WHERE table_schema = 'receita' AND table_name = 'notas' "
-                "AND column_name = ANY(:c)"
-            ),
-            {"c": list(COLUNAS_FILTRO)},
-        ).scalar()
-        == len(COLUNAS_FILTRO)
-    )
+    return s.execute(
+        text(
+            "SELECT count(*) FROM information_schema.columns "
+            "WHERE table_schema = 'receita' AND table_name = 'notas' "
+            "AND column_name = ANY(:c)"
+        ),
+        {"c": list(COLUNAS_FILTRO)},
+    ).scalar() == len(COLUNAS_FILTRO)
 
 
 def com_filtros() -> bool:

@@ -14,7 +14,9 @@ test("Admin page is accessible and shows correct title", async ({ page }) => {
 
 test("Add User button is visible", async ({ page }) => {
   await page.goto("/admin")
-  await expect(page.getByRole("button", { name: "Adicionar usuário" })).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Adicionar usuário" }),
+  ).toBeVisible()
 })
 
 test.describe("Admin user management", () => {
@@ -191,7 +193,9 @@ test.describe("Admin page access control", () => {
 
     await page.goto("/admin")
 
-    await expect(page.getByRole("heading", { name: "Usuários" })).not.toBeVisible()
+    await expect(
+      page.getByRole("heading", { name: "Usuários" }),
+    ).not.toBeVisible()
     await expect(page).not.toHaveURL(/\/admin/)
   })
 

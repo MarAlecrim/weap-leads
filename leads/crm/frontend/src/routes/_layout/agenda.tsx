@@ -4,7 +4,6 @@ import { Bot } from "lucide-react"
 import { useState } from "react"
 
 import { AgendaService, FunilService, type ItemAgenda } from "@/client"
-import { tituloAba } from "@/lib/marca"
 import { dataHora } from "@/components/Conversas/Chat"
 import { deInput, paraInput } from "@/components/Funil/util"
 import { Badge } from "@/components/ui/badge"
@@ -12,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import useCustomToast from "@/hooks/useCustomToast"
+import { tituloAba } from "@/lib/marca"
 import { cn } from "@/lib/utils"
 
 export const Route = createFileRoute("/_layout/agenda")({
