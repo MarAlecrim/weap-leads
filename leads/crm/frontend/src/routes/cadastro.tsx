@@ -23,10 +23,17 @@ type Busca = { plano?: string; periodo?: string }
 
 export const Route = createFileRoute("/cadastro")({
   component: Cadastro,
-  validateSearch: (s: Record<string, unknown>): Busca => ({
-    plano: typeof s.plano === "string" ? s.plano : undefined,
-    periodo: typeof s.periodo === "string" ? s.periodo : undefined,
-  }),
+  // o site manda ?plano=lista|prospeccao|completo|teste&ciclo=mensal|anual
+  validateSearch: (s: Record<string, unknown>): Busca => {
+    const periodo = s.periodo ?? s.ciclo
+    return {
+      plano:
+        typeof s.plano === "string" && s.plano !== "teste"
+          ? s.plano
+          : undefined,
+      periodo: typeof periodo === "string" ? periodo : undefined,
+    }
+  },
   beforeLoad: async ({ search }) => {
     if (isLoggedIn()) {
       throw redirect({ to: search.plano ? "/assinatura" : "/", search })
