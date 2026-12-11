@@ -182,6 +182,15 @@ export function FichaFunil({ card, etapaPedida, opcoes, onFechar }: Props) {
                     }
                   >
                     <option value="">Ninguém</option>
+                    {/* responsável atual fora da lista da pessoa: aparece só para não sumir */}
+                    {card?.responsavel_id &&
+                      !opcoes?.responsaveis.some(
+                        (r) => r.id === card?.responsavel_id,
+                      ) && (
+                        <option value={card?.responsavel_id ?? ""} disabled>
+                          {card?.responsavel ?? "Outro"}
+                        </option>
+                      )}
                     {opcoes?.responsaveis.map((r) => (
                       <option key={r.id} value={r.id}>
                         {r.nome}

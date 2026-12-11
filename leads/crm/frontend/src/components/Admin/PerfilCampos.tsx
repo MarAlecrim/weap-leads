@@ -6,7 +6,7 @@ import {
   useWatch,
 } from "react-hook-form"
 
-import { LeadsService, type Numero } from "@/client"
+import { LeadsService, type Numero, UsersService } from "@/client"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   FormControl,
@@ -20,7 +20,11 @@ import { CONTA_WEAP, eAdminWeap, useContas } from "@/hooks/useContas"
 
 export const PERFIS = [
   { id: "admin", nome: "Administrador", desc: "vê e configura tudo" },
-  { id: "gestor", nome: "Gestor", desc: "vê todos os leads e conversas" },
+  {
+    id: "gestor",
+    nome: "Gestor",
+    desc: "vê os seus leads e os da equipe dele",
+  },
   { id: "vendedor", nome: "Vendedor", desc: "vê só os leads dos seus números" },
 ]
 
@@ -64,6 +68,19 @@ export function PerfilCampos<T extends FieldValues>({
   const outraConta =
     contaEscolhida !== undefined &&
     contaEscolhida !== (eu?.conta_id ?? CONTA_WEAP)
+  const perfil = useWatch({ control, name: "perfil" as Path<T> }) as
+    | string
+    | undefined
+  // gestores da conta, para dizer quem gerencia o vendedor
+  const { data: usuarios } = useQuery({
+    queryKey: ["users"],
+    queryFn: () => UsersService.readUsers({ skip: 0, limit: 100 }),
+    staleTime: 60_000,
+  })
+  const conta = contaEscolhida ?? eu?.conta_id ?? CONTA_WEAP
+  const gestores = (usuarios?.data ?? []).filter(
+    (x) => x.perfil === "gestor" && (x.conta_id ?? CONTA_WEAP) === conta,
+  )
 
   return (
     <>
@@ -113,6 +130,35 @@ export function PerfilCampos<T extends FieldValues>({
           </FormItem>
         )}
       />
+      {(perfil ?? "vendedor") === "vendedor" && (
+        <FormField
+          control={control}
+          name={"gestor_id" as Path<T>}
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Gestor</FormLabel>
+              <FormControl>
+                <select
+                  className={selectCls}
+                  value={field.value ?? ""}
+                  onChange={(e) => field.onChange(e.target.value || null)}
+                >
+                  <option value="">Nenhum</option>
+                  {gestores.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.full_name || g.email}
+                    </option>
+                  ))}
+                </select>
+              </FormControl>
+              <p className="text-muted-foreground text-xs">
+                O gestor vê os leads e os números deste vendedor. O vendedor não
+                vê os outros vendedores.
+              </p>
+            </FormItem>
+          )}
+        />
+      )}
       <FormField
         control={control}
         name={"celular_aviso" as Path<T>}

@@ -44,6 +44,10 @@ def _checa_conta(session: SessionDep, dados: Any, conta_id: int) -> None:
         raise HTTPException(status_code=422, detail="Conta não encontrada.")
     if dados.numeros:
         dados.numeros = contas.filtra(contas.mapa(session), dados.numeros, conta_id)
+    if getattr(dados, "gestor_id", None):
+        g = session.get(User, dados.gestor_id)
+        if not g or g.conta_id != conta_id or g.perfil != "gestor":
+            raise HTTPException(status_code=422, detail="Gestor não encontrado.")
 
 
 @router.get(

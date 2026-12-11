@@ -658,6 +658,7 @@ export type UserCreate = {
     numeros?: Array<(string)>;
     exporta_tudo?: boolean;
     celular_aviso?: (string | null);
+    gestor_id?: (string | null);
     password: string;
     conta_id?: (number | null);
 };
@@ -671,6 +672,7 @@ export type UserPublic = {
     numeros?: Array<(string)>;
     exporta_tudo?: boolean;
     celular_aviso?: (string | null);
+    gestor_id?: (string | null);
     id: string;
     conta_id?: number;
     created_at?: (string | null);
@@ -696,6 +698,7 @@ export type UserUpdate = {
     numeros?: (Array<(string)> | null);
     exporta_tudo?: (boolean | null);
     celular_aviso?: (string | null);
+    gestor_id?: (string | null);
     password?: (string | null);
     conta_id?: (number | null);
 };

@@ -3216,6 +3216,18 @@ export const UserCreateSchema = {
             ],
             title: 'Celular Aviso'
         },
+        gestor_id: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'uuid'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Gestor Id'
+        },
         password: {
             type: 'string',
             maxLength: 128,
@@ -3298,6 +3310,18 @@ export const UserPublicSchema = {
                 }
             ],
             title: 'Celular Aviso'
+        },
+        gestor_id: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'uuid'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Gestor Id'
         },
         id: {
             type: 'string',
@@ -3444,6 +3468,18 @@ export const UserUpdateSchema = {
                 }
             ],
             title: 'Celular Aviso'
+        },
+        gestor_id: {
+            anyOf: [
+                {
+                    type: 'string',
+                    format: 'uuid'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Gestor Id'
         },
         password: {
             anyOf: [

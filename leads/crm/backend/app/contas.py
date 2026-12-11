@@ -5,8 +5,10 @@ Evolution) é de uma conta quando está em crm_conta_numero; número que não es
 A base da Receita (busca) é a mesma para todas as contas.
 """
 
+import uuid
 from collections.abc import Iterable
 
+from sqlalchemy.orm import object_session
 from sqlmodel import Session, select
 
 from app.models import CONTA_WEAP, ContaNumero, User
@@ -37,15 +39,40 @@ def numeros(session: Session, conta_id: int) -> list[str]:
     return sorted(i for i, c in mapa(session).items() if c == conta_id)
 
 
-def permitidos(u: User) -> list[str] | None:
-    """Números (instâncias) que o usuário pode ver e usar. None = todos os da conta.
-    Administrador: todos. Gestor sem número atribuído: todos. Gestor com números e vendedor:
-    só os atribuídos a ele (vale para filtros, disparo, campanhas, conversas e funil)."""
+def equipe(u: User, session: Session | None = None) -> list[User]:
+    """Vendedores ativos que o gestor gerencia (vazio para quem não é gestor)."""
+    if u.perfil != "gestor" or u.id is None:
+        return []
+    session = session or object_session(u)  # type: ignore[assignment]
+    if session is None:
+        return []
+    return list(
+        session.exec(
+            select(User).where(
+                User.gestor_id == u.id, User.is_active, User.conta_id == u.conta_id
+            )
+        ).all()
+    )
+
+
+def pessoas(u: User, session: Session | None = None) -> list[uuid.UUID] | None:
+    """Usuários cujos leads a pessoa vê. None = todos da conta (só o administrador).
+    Gestor: ele e a equipe dele. Vendedor: só ele."""
     if u.is_superuser or u.perfil == "admin":
         return None
-    if u.perfil == "gestor" and not u.numeros:
+    return [u.id, *(v.id for v in equipe(u, session))]
+
+
+def permitidos(u: User, session: Session | None = None) -> list[str] | None:
+    """Números (instâncias) que o usuário pode ver e usar. None = todos os da conta.
+    Só o administrador vê todos. Gestor: os dele e os dos vendedores que ele gerencia.
+    Vendedor: só os dele (vale para filtros, disparo, campanhas, conversas e funil)."""
+    if u.is_superuser or u.perfil == "admin":
         return None
-    return list(u.numeros or [])
+    nums = list(u.numeros or [])
+    for v in equipe(u, session):
+        nums.extend(v.numeros or [])
+    return list(dict.fromkeys(nums))
 
 
 def so_permitidos(u: User, instancias: Iterable[str]) -> list[str]:
@@ -58,10 +85,10 @@ def visiveis(
     session: Session, u: User, ve_tudo: bool
 ) -> tuple[list[str] | None, list[str] | None]:
     """(incluir, excluir) das instâncias que o usuário vê. incluir None = todas, menos as de excluir.
-    Vendedor: só os números dele. Cliente: os da conta. WEAP: todos, menos os de outras contas."""
+    Vendedor: só os números dele; gestor: os da equipe. Cliente: os da conta. WEAP: todos, menos os de outras contas."""
     m = mapa(session)
     if not ve_tudo:
-        return filtra(m, u.numeros or [], u.conta_id), None
+        return filtra(m, permitidos(u, session) or [], u.conta_id), None
     if u.conta_id == CONTA_WEAP:
         return None, (sorted(m) or None)
     return numeros(session, u.conta_id), None

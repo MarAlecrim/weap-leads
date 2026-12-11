@@ -58,7 +58,7 @@ Próximos passos da caixa: link da conversa no aviso de lead interessado, ouvir 
 
 ### Números por usuário (09/12/2026)
 
-Gestor com números atribuídos e vendedor só veem e só usam os números de WhatsApp deles, também na API: filtros (Conversas, Funil, Painel, Desempenho), "Mandar para o disparo" (sem escolha, vai pelos números dele, nunca no automático de todos), campanhas (só aparecem as que usam algum número dele; no modal ele só marca os dele, os números de outros que já estavam na campanha continuam). Gestor sem número atribuído continua vendo tudo. "Clientes atuais" é só do administrador.
+Gestor com números atribuídos e vendedor só veem e só usam os números de WhatsApp deles, também na API: filtros (Conversas, Funil, Painel, Desempenho), "Mandar para o disparo" (sem escolha, vai pelos números dele, nunca no automático de todos), campanhas (só aparecem as que usam algum número dele; no modal ele só marca os dele, os números de outros que já estavam na campanha continuam). Equipe (issue #61, 2026-12-11): no cadastro do vendedor o admin escolhe o gestor dele. Só o administrador vê tudo; o gestor vê os números e leads dele e dos vendedores que gerencia (gestor sem número nem equipe não vê nada); o vendedor não vê os outros vendedores: nos campos Responsável e Número do funil aparecem só ele e o gestor dele, e ele não pode passar o lead para outro vendedor. "Clientes atuais" é só do administrador.
 
 ## Clientto: o CRM vendido como serviço (30/11/2026)
 

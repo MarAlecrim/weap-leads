@@ -139,19 +139,20 @@ class NegocioAtualiza(BaseModel):
 
 
 def ve_tudo(u: User) -> bool:
-    """Admin e gestor sem números atribuídos veem tudo; gestor com números e vendedor, só os dele."""
+    """Só o administrador vê tudo; gestor vê os dele e os da equipe, vendedor só os dele."""
     return contas.permitidos(u) is None
 
 
 def _visiveis(stmt: SelectOfScalar[Negocio], u: User) -> SelectOfScalar[Negocio]:
-    """Cards da conta do usuário; o vendedor só vê os dele (responsável ou número dele)."""
+    """Cards da conta do usuário; vendedor só vê os dele (responsável ou número dele) e o gestor
+    também os dos vendedores que ele gerencia."""
     stmt = stmt.where(Negocio.conta_id == u.conta_id)
     if ve_tudo(u):
         return stmt
     return stmt.where(
         or_(
-            col(Negocio.responsavel_id) == u.id,
-            col(Negocio.instancia).in_(u.numeros or [""]),
+            col(Negocio.responsavel_id).in_(contas.pessoas(u) or [u.id]),
+            col(Negocio.instancia).in_(contas.permitidos(u) or [""]),
         )
     )
 
@@ -290,12 +291,26 @@ def _rotulos_numeros(session: SessionDep, conta_id: int) -> dict[str, str]:
     return {k: v for k, v in numeros.items() if contas.do_numero(m, k) == conta_id}
 
 
+def _responsaveis_possiveis(u: User) -> set[uuid.UUID] | None:
+    """Quem aparece no campo Responsável (filtro e card). None = todos da conta (administrador).
+    Gestor: ele e a equipe. Vendedor: ele e o gestor dele (para passar o lead para cima)."""
+    pessoas = contas.pessoas(u)
+    if pessoas is None:
+        return None
+    if u.gestor_id:
+        pessoas.append(u.gestor_id)
+    return set(pessoas)
+
+
 @router.get("/opcoes", response_model=FunilOpcoes)
 def opcoes(session: SessionDep, u: CurrentUser) -> Any:
     numeros = _rotulos_numeros(session, u.conta_id)
     users = session.exec(
         select(User).where(User.is_active, User.conta_id == u.conta_id)
     ).all()
+    quem = _responsaveis_possiveis(u)
+    if quem is not None:
+        users = [x for x in users if x.id in quem]
     return FunilOpcoes(
         etapas=[Item(id=e, nome=n) for e, n in etapas.ETAPAS],
         servicos=[Servico(id=s, nome=n, valor_cents=v) for s, n, v in etapas.SERVICOS],
@@ -729,6 +744,16 @@ def atualizar(
         resp = session.get(User, d["responsavel_id"]) if d["responsavel_id"] else None
         if d["responsavel_id"] and (not resp or resp.conta_id != n.conta_id):
             raise HTTPException(status_code=422, detail="Responsável não encontrado.")
+        quem = _responsaveis_possiveis(u)
+        if (
+            resp
+            and quem is not None
+            and resp.id not in quem
+            and resp.id != n.responsavel_id
+        ):
+            raise HTTPException(
+                status_code=403, detail="Você não pode passar o lead para essa pessoa."
+            )
         n.responsavel_id = d["responsavel_id"]
     if "perdido_motivo" in d and n.etapa == "perdido":
         n.perdido_motivo = d["perdido_motivo"] or n.perdido_motivo
