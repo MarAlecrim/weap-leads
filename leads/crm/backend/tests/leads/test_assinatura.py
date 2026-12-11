@@ -518,3 +518,22 @@ def test_painel_da_weap(
     assert (
         client.get(f"{API}/assinatura/admin", headers=cliente["h"]).status_code == 403
     )
+
+
+def test_cria_sem_callback_quando_asaas_nao_tem_dominio(monkeypatch) -> None:
+    from app import asaas
+
+    chamadas: list[dict] = []
+
+    def chama(metodo, caminho, **kw):
+        chamadas.append(kw["json"])
+        if "callback" in kw["json"]:
+            raise asaas.AsaasErro(
+                "Asaas recusou (400): Não há nenhum domínio configurado em sua conta."
+            )
+        return {"id": "sub_1"}
+
+    monkeypatch.setattr(asaas, "_chama", chama)
+    r = asaas._cria_com_volta("/subscriptions", {"value": 1}, "https://app/x")
+    assert r["id"] == "sub_1"
+    assert len(chamadas) == 2 and "callback" not in chamadas[1]

@@ -4,6 +4,7 @@ Valores do Asaas são em reais (float); aqui dentro o Clientto trabalha em centa
 Documentação: https://docs.asaas.com/reference
 """
 
+import logging
 from datetime import date
 from typing import Any
 
@@ -11,6 +12,8 @@ import httpx
 from fastapi import HTTPException
 
 from app.core.config import settings
+
+log = logging.getLogger(__name__)
 
 
 class AsaasErro(Exception):
@@ -103,9 +106,25 @@ def cria_assinatura(
         "description": descricao,
         "externalReference": referencia,
     }
+    return _cria_com_volta("/subscriptions", corpo, volta)
+
+
+def _cria_com_volta(caminho: str, corpo: dict[str, Any], volta: str) -> dict[str, Any]:
+    """Cria com o botão de voltar ao app depois de pagar. O Asaas só aceita esse
+    endereço se o site estiver cadastrado em Minha Conta; se não estiver, cria sem
+    ele (o cliente só não volta sozinho para o app)."""
     if volta:
-        corpo["callback"] = {"successUrl": volta, "autoRedirect": True}
-    return _chama("POST", "/subscriptions", json=corpo)
+        try:
+            return _chama(
+                "POST",
+                caminho,
+                json={**corpo, "callback": {"successUrl": volta, "autoRedirect": True}},
+            )
+        except AsaasErro as e:
+            if "dom" not in str(e).lower():
+                raise
+            log.warning("Asaas sem domínio cadastrado; criando sem callback")
+    return _chama("POST", caminho, json=corpo)
 
 
 def altera_assinatura(assinatura: str, **campos: Any) -> dict[str, Any]:
@@ -166,9 +185,7 @@ def cria_cobranca(
         "description": descricao,
         "externalReference": referencia,
     }
-    if volta:
-        corpo["callback"] = {"successUrl": volta, "autoRedirect": True}
-    return _chama("POST", "/payments", json=corpo)
+    return _cria_com_volta("/payments", corpo, volta)
 
 
 def cobranca(pagamento: str) -> dict[str, Any]:
