@@ -128,6 +128,12 @@ function Login() {
             <LoadingButton type="submit" loading={loginMutation.isPending}>
               Entrar
             </LoadingButton>
+            <p className="text-center text-sm text-muted-foreground">
+              Ainda não tem conta?{" "}
+              <RouterLink to="/cadastro" className="underline">
+                Teste grátis por 7 dias
+              </RouterLink>
+            </p>
           </div>
         </form>
       </Form>

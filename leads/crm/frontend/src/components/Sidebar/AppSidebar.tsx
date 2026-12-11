@@ -1,6 +1,7 @@
 import {
   Building2,
   CalendarClock,
+  CreditCard,
   Kanban,
   LayoutDashboard,
   Megaphone,
@@ -18,7 +19,7 @@ import {
   SidebarHeader,
 } from "@/components/ui/sidebar"
 import useAuth from "@/hooks/useAuth"
-import { CONTA_WEAP } from "@/hooks/useContas"
+import { CONTA_WEAP, useMinhaConta } from "@/hooks/useContas"
 import { type Item, Main } from "./Main"
 import { User } from "./User"
 
@@ -40,12 +41,27 @@ export function AppSidebar() {
   const veClientes =
     (currentUser?.conta_id ?? CONTA_WEAP) === CONTA_WEAP &&
     (currentUser?.is_superuser || currentUser?.perfil === "admin")
-  const daConta = veClientes
-    ? baseItems
-    : baseItems.filter((i) => i.path !== "/clientes")
-  const items = currentUser?.is_superuser
-    ? [...daConta, { icon: Users, title: "Admin", path: "/admin" }]
-    : daConta
+  const { data: conta } = useMinhaConta()
+  // o plano da conta decide o que aparece (Lista não tem funil nem campanhas)
+  const recursos = new Set(conta?.recursos ?? ["funil", "campanhas"])
+  const daConta = baseItems.filter(
+    (i) =>
+      (veClientes || i.path !== "/clientes") &&
+      (i.path !== "/funil" || recursos.has("funil")) &&
+      (i.path !== "/campanhas" || recursos.has("campanhas")),
+  )
+  const clienteAdmin =
+    !!currentUser?.is_superuser &&
+    (currentUser.conta_id ?? CONTA_WEAP) !== CONTA_WEAP
+  const items = [
+    ...daConta,
+    ...(clienteAdmin
+      ? [{ icon: CreditCard, title: "Assinatura", path: "/assinatura" }]
+      : []),
+    ...(currentUser?.is_superuser
+      ? [{ icon: Users, title: "Admin", path: "/admin" }]
+      : []),
+  ]
 
   return (
     <Sidebar collapsible="icon">

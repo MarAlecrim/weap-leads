@@ -4,6 +4,7 @@ import { Suspense } from "react"
 
 import { type UserPublic, UsersService } from "@/client"
 import AddUser from "@/components/Admin/AddUser"
+import { Cobranca } from "@/components/Admin/Cobranca"
 import { Contas } from "@/components/Admin/Contas"
 import { columns, type UserTableData } from "@/components/Admin/columns"
 import { Descadastro } from "@/components/Admin/Descadastro"
@@ -96,6 +97,7 @@ function Usuarios() {
 const ABAS_WEAP = [
   { valor: "usuarios", titulo: "Usuários", Componente: Usuarios },
   { valor: "contas", titulo: "Contas", Componente: Contas },
+  { valor: "cobranca", titulo: "Cobrança", Componente: Cobranca },
   { valor: "numeros", titulo: "Números de WhatsApp", Componente: Numeros },
   { valor: "nichos", titulo: "Nichos da busca", Componente: Nichos },
   { valor: "descadastro", titulo: "Descadastro", Componente: Descadastro },
