@@ -61,6 +61,21 @@ class Settings(BaseSettings):
     EVOLUTION_APIS: str = ""
     # Para onde a Evolution manda as mensagens dos números conectados pela tela (agente 03 no n8n).
     EVOLUTION_WEBHOOK: str = "https://webhooks7.mercadonet.com.br/webhook/weap-agente"
+    # Asaas (cobrança do Clientto). Chave e token só no .env do servidor, nunca no código.
+    # Sandbox: https://api-sandbox.asaas.com/v3 ; produção: https://api.asaas.com/v3
+    ASAAS_URL: str = "https://api-sandbox.asaas.com/v3"
+    ASAAS_API_KEY: str = ""
+    # o mesmo token configurado no webhook do painel do Asaas (cabeçalho asaas-access-token)
+    ASAAS_WEBHOOK_TOKEN: str = ""
+    # nota fiscal de serviço automática (vazio = não emite): código do serviço da prefeitura,
+    # descrição e alíquota de ISS que o contador definir
+    ASAAS_NFSE_SERVICO: str = ""
+    ASAAS_NFSE_DESCRICAO: str = "Licença de uso do sistema Clientto"
+    ASAAS_NFSE_ISS: float = 0.0
+    # cadastro aberto com teste grátis em app.clientto.com.br/cadastro
+    TESTE_ABERTO: bool = True
+    # Cloudflare Turnstile no cadastro (vazio = sem captcha)
+    TURNSTILE_SECRET: str = ""
     # CRM interno: ninguém se cadastra sozinho; o admin cria os usuários.
     ALLOW_SIGNUP: bool = False
     SENTRY_DSN: HttpUrl | None = None

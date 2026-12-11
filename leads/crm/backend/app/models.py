@@ -178,6 +178,33 @@ class Conta(SQLModel, table=True):
         default_factory=get_datetime_utc,
         sa_column=Column(DateTime(timezone=True), nullable=False),
     )
+    # ---- assinatura (ver app/planos.py e app/assinatura.py) ----
+    # "" = conta antiga/manual: vale leads_mes e todos os recursos (como antes)
+    plano: str = Field(default="", max_length=20)
+    # teste, teste_encerrado, aguardando (assinou, 1ª fatura em aberto), ativa, atrasada,
+    # restrita, suspensa, cancelada
+    situacao: str = Field(default="ativa", max_length=20)
+    periodicidade: str = Field(default="mensal", max_length=10)  # mensal ou anual
+    # dia em que o 1º pagamento entrou: a cota renova todo mês nesse dia (vazio = dia 1)
+    ciclo_inicio: date | None = Field(default=None, sa_column=Column(Date))
+    teste_ate: datetime | None = _quando()
+    atraso_desde: date | None = Field(default=None, sa_column=Column(Date))
+    numeros_extras: int = 0
+    # plano escolhido que só vale quando o pagamento entrar (assinatura nova) ou no próximo
+    # ciclo (downgrade)
+    plano_pendente: str = Field(default="", max_length=20)
+    periodicidade_pendente: str = Field(default="", max_length=10)
+    plano_proximo: str = Field(default="", max_length=20)
+    plano_proximo_em: date | None = Field(default=None, sa_column=Column(Date))
+    cancelar_em: date | None = Field(default=None, sa_column=Column(Date))
+    cancelada_em: datetime | None = _quando()
+    preco_centavos: int = 0  # valor da assinatura (plano + números extras) contratado
+    cnpj: str = Field(default="", max_length=14)
+    razao_social: str = Field(default="", max_length=200)
+    email_cobranca: str = Field(default="", max_length=255)
+    celular: str = Field(default="", max_length=20)
+    asaas_cliente: str = Field(default="", max_length=40)
+    asaas_assinatura: str = Field(default="", max_length=40)
 
 
 class ContaNumero(SQLModel, table=True):
@@ -237,6 +264,8 @@ class Consumo(SQLModel, table=True):
     usuario: str = Field(max_length=255)
     tipo: str = Field(max_length=20)  # planilha ou disparo
     quantidade: int
+    # quantos destes saíram dos créditos avulsos (o resto saiu da cota do ciclo)
+    de_avulso: int = 0
     filtros: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSONB))
     criado_em: datetime = Field(
         default_factory=get_datetime_utc,
@@ -266,6 +295,104 @@ class Liberado(SQLModel, table=True):
         sa_column=Column(
             DateTime(timezone=True), nullable=False, server_default=func.now()
         ),
+    )
+
+
+class Credito(SQLModel, table=True):
+    """Créditos de leads que não vencem no fim do ciclo: pacotes avulsos e cortesias.
+    `restante` cai a cada lead gasto (depois que a cota do ciclo acaba); vencido não vale."""
+
+    __tablename__ = "crm_credito"
+
+    id: int | None = Field(default=None, primary_key=True)
+    conta_id: int = Field(
+        sa_column=Column(
+            Integer,
+            ForeignKey("crm_conta.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        )
+    )
+    origem: str = Field(max_length=20)  # avulso ou cortesia
+    quantidade: int
+    restante: int
+    valido_ate: date = Field(sa_column=Column(Date, nullable=False))
+    cobranca_id: str = Field(default="", max_length=40)
+    criado_em: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class Cobranca(SQLModel, table=True):
+    """Espelho de cada cobrança do Asaas (mensalidade, implantação, avulso, diferença)."""
+
+    __tablename__ = "crm_cobranca"
+
+    id: str = Field(
+        max_length=40, primary_key=True
+    )  # id do pagamento no Asaas (pay_...)
+    conta_id: int = Field(
+        sa_column=Column(
+            Integer,
+            ForeignKey("crm_conta.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        )
+    )
+    # mensalidade, implantacao, avulso, upgrade, extra
+    tipo: str = Field(max_length=20)
+    # o que liberar quando pagar, ex. {"pacote": 1000} ou {"plano": "completo"}
+    referencia: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSONB))
+    valor_centavos: int
+    situacao: str = Field(default="PENDING", max_length=40)  # status do Asaas
+    vencimento: date | None = Field(default=None, sa_column=Column(Date))
+    pago_em: datetime | None = _quando()
+    liberado_em: datetime | None = _quando()  # quando o Clientto aplicou o pagamento
+    link: str = Field(default="", max_length=300)
+    nota_link: str = Field(default="", max_length=300)
+    criado_em: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+
+
+class AsaasEvento(SQLModel, table=True):
+    """Todo aviso (webhook) recebido do Asaas. O id do evento é único: repetido é ignorado."""
+
+    __tablename__ = "crm_asaas_evento"
+
+    id: str = Field(max_length=120, primary_key=True)
+    tipo: str = Field(max_length=60)
+    conteudo: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSONB))
+    recebido_em: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
+    processado_em: datetime | None = _quando()
+    erro: str = Field(default="", max_length=1000)
+
+
+class ContaEvento(SQLModel, table=True):
+    """Histórico comercial da conta: o que mudou, de onde veio e quem fez."""
+
+    __tablename__ = "crm_conta_evento"
+
+    id: int | None = Field(default=None, primary_key=True)
+    conta_id: int = Field(
+        sa_column=Column(
+            Integer,
+            ForeignKey("crm_conta.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        )
+    )
+    origem: str = Field(max_length=20)  # asaas, cliente, weap, sistema
+    quem: str = Field(default="", max_length=255)
+    texto: str = Field(max_length=1000)
+    criado_em: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_column=Column(DateTime(timezone=True), nullable=False, index=True),
     )
 
 

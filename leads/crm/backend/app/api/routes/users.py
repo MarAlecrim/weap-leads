@@ -4,7 +4,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import col, func, select
 
-from app import contas, crud
+from app import assinatura, contas, crud, planos
 from app.api.deps import (
     CurrentUser,
     SessionDep,
@@ -51,6 +51,17 @@ def _checa_conta(session: SessionDep, dados: Any, conta_id: int) -> None:
             raise HTTPException(status_code=422, detail="Gestor não encontrado.")
 
 
+def _checa_limite(session: SessionDep, conta_id: int) -> None:
+    """O plano da conta tem um máximo de usuários ativos."""
+    lim = planos.max_usuarios(session.get(Conta, conta_id))
+    if lim is not None and assinatura.usuarios_ativos(session, conta_id) >= lim:
+        raise HTTPException(
+            status_code=402,
+            detail=f"Seu plano permite {lim} usuário(s) ativo(s). "
+            "Desative alguém ou suba de plano em Assinatura.",
+        )
+
+
 @router.get(
     "/",
     response_model=UsersPublic,
@@ -95,6 +106,8 @@ def create_user(
     if not e_admin_weap(current_user) or not user_in.conta_id:
         user_in.conta_id = current_user.conta_id
     _checa_conta(session, user_in, user_in.conta_id)
+    if user_in.is_active:
+        _checa_limite(session, user_in.conta_id)
     user = crud.get_user_by_email(session=session, email=user_in.email)
     if user:
         raise HTTPException(
@@ -242,6 +255,8 @@ def update_user(
             user_in.conta_id = None
             user_in.exporta_tudo = None  # só o administrador da WEAP libera
         _checa_conta(session, user_in, user_in.conta_id or db_user.conta_id)
+        if user_in.is_active and not db_user.is_active:  # reativar conta no limite
+            _checa_limite(session, user_in.conta_id or db_user.conta_id)
     if not db_user:
         raise HTTPException(
             status_code=404,
