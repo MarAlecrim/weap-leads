@@ -13,6 +13,7 @@ from app.api.deps import (
 )
 from app.core.config import settings
 from app.core.security import get_password_hash, verify_password
+from app.funil import sincronia
 from app.models import (
     Conta,
     Message,
@@ -102,6 +103,7 @@ def create_user(
         )
 
     user = crud.create_user(session=session, user_create=user_in)
+    sincronia.reatribuir(session, list(user.numeros or []))
     if settings.emails_enabled and user_in.email:
         email_data = generate_new_account_email(
             email_to=user_in.email, username=user_in.email, password=user_in.password
@@ -252,7 +254,12 @@ def update_user(
                 status_code=409, detail="User with this email already exists"
             )
 
+    antes = list(db_user.numeros or [])
     db_user = crud.update_user(session=session, db_user=db_user, user_in=user_in)
+    # cards dos números que mudaram de dono vão para o dono novo (ex.: número passado do
+    # Fabiano para o Cesar: os cards antigos deixam de mostrar o Fabiano)
+    sincronia.reatribuir(session, antes + list(db_user.numeros or []))
+    session.refresh(db_user)
     return db_user
 
 
@@ -272,6 +279,8 @@ def delete_user(
         raise HTTPException(
             status_code=403, detail="Super users are not allowed to delete themselves"
         )
+    numeros = list(user.numeros or [])
     session.delete(user)
     session.commit()
+    sincronia.reatribuir(session, numeros)
     return Message(message="User deleted successfully")

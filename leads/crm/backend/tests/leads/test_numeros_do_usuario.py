@@ -248,3 +248,44 @@ def test_gestor_ve_a_equipe_e_vendedor_so_o_dele(
     finally:
         db.execute(delete(User).where(col(User.id).in_([vend.id, outro.id])))
         db.commit()
+
+
+def test_numero_passado_para_outro_leva_os_cards_antigos(
+    client: TestClient,
+    db: Session,
+    superuser_token_headers: dict[str, str],
+    gestor: dict[str, Any],
+) -> None:
+    """Número do Fabiano passado para o Cesar: os cards antigos deixam de mostrar o Fabiano."""
+    fab = crud.create_user(
+        session=db,
+        user_create=UserCreate(
+            email=random_email(),
+            password=random_lower_string(),
+            perfil="vendedor",
+            numeros=["Weap-7002"],
+        ),
+    )
+    card = db.exec(select(Negocio).where(Negocio.chave == "5597000000002")).one()
+    card.responsavel_id = fab.id
+    db.add(card)
+    db.commit()
+    g = gestor["user"]
+    try:
+        r = client.patch(
+            f"{API}/users/{fab.id}",
+            headers=superuser_token_headers,
+            json={"numeros": []},
+        )
+        assert r.status_code == 200
+        r = client.patch(
+            f"{API}/users/{g.id}",
+            headers=superuser_token_headers,
+            json={"numeros": ["Weap-7001", "Weap-7002"]},
+        )
+        assert r.status_code == 200
+        db.refresh(card)
+        assert card.responsavel_id == g.id
+    finally:
+        db.execute(delete(User).where(col(User.id) == fab.id))
+        db.commit()
