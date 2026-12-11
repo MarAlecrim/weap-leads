@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from sqlalchemy import text
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app import contas
 from app.funil import etapas
@@ -82,6 +82,31 @@ def _dono_por_numero(session: Session, m: dict[str, int]) -> dict[str, Any]:
             if contas.do_numero(m, n) == u.conta_id:
                 dono.setdefault(n, u.id)
     return dono
+
+
+def reatribuir(session: Session, instancias: list[str]) -> int:
+    """Depois de mudar os números de um usuário: os cards desses números cujo responsável não tem
+    mais o número (ou ninguém) passam para o dono atual do número (ou ficam sem responsável).
+    Devolve quantos cards mudaram."""
+    instancias = [i for i in dict.fromkeys(instancias) if i]
+    if not instancias:
+        return 0
+    dono = _dono_por_numero(session, contas.mapa(session))
+    users = {u.id: u for u in session.exec(select(User)).all()}
+    mudou = 0
+    for n in session.exec(
+        select(Negocio).where(col(Negocio.instancia).in_(instancias))
+    ).all():
+        resp = users.get(n.responsavel_id) if n.responsavel_id else None
+        if resp and resp.is_active and n.instancia in (resp.numeros or []):
+            continue
+        novo = dono.get(n.instancia or "")
+        if novo != n.responsavel_id:
+            n.responsavel_id = novo
+            session.add(n)
+            mudou += 1
+    session.commit()
+    return mudou
 
 
 def aplicar(
