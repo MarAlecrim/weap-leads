@@ -371,23 +371,35 @@ function Escolher({
       <div className="grid gap-3 rounded-lg border p-4">
         {temDisparo && (
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <Label htmlFor="extras">
+            <span>
               Números de WhatsApp extras ({reais(c.numero_extra_centavos)}/mês
               cada)
-            </Label>
-            <Input
-              id="extras"
-              type="number"
-              min={0}
-              max={10}
-              className="w-20"
-              value={extras}
-              onChange={(ev) =>
-                setExtras(
-                  Math.max(0, Math.min(10, Number(ev.target.value) || 0)),
-                )
-              }
-            />
+            </span>
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Menos um número"
+                disabled={extras <= 0}
+                onClick={() => setExtras((n) => Math.max(0, n - 1))}
+              >
+                −
+              </Button>
+              <span className="w-8 text-center font-medium tabular-nums">
+                {extras}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Mais um número"
+                disabled={extras >= 10}
+                onClick={() => setExtras((n) => Math.min(10, n + 1))}
+              >
+                +
+              </Button>
+            </div>
           </div>
         )}
         <div className="flex items-center gap-2 text-sm">
