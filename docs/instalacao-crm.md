@@ -216,3 +216,126 @@ Em **Admin > Nichos da busca** o administrador cria, renomeia e apaga os nichos 
 ```
 cd /opt/weap-leads && docker compose up -d --build api web
 ```
+
+## Atualização: assinatura e cobrança do Clientto pelo Asaas
+
+O que muda:
+- **app.clientto.com.br/cadastro**: qualquer empresa cria a conta e ganha 7 dias de teste grátis (50 leads, funil e campanhas em rascunho, sem conectar número nem disparar). Não pede cartão.
+- **Assinatura** (menu do administrador da conta): escolhe o plano (mensal ou anual), números extras e implantação, paga por Pix, boleto ou cartão no Asaas; troca de plano, compra pacote de leads, compra número extra, cancela e vê as faturas.
+- **Admin → Cobrança** (só WEAP): receita mensal, contas em teste, em atraso, canceladas, avisos do Asaas com erro e a ficha de cada conta (dar cortesia, estender teste, liberar, trocar plano, reativar, cancelar).
+- O sistema libera e trava sozinho: pagou, ativa; 1 a 3 dias de atraso, só avisa; 4 a 10, restringe (não gasta leads nem dispara); 11 a 30, suspende (só a tela de assinatura abre); 31, cancela no Asaas.
+- As contas que já existem (WEAP e clientes manuais) ficam como estão, sem plano e sem limite novo. Para colocar um cliente antigo num plano, use Admin → Cobrança → Abrir → Plano.
+
+Migração: `0012_assinatura` (roda sozinha quando o `api` sobe).
+
+### 1. Criar a chave do sandbox do Asaas (Márcio)
+
+1. Crie uma conta em https://sandbox.asaas.com (é separada da conta real).
+2. Em **Integrações → Chaves de API**, gere a chave. Não mande no chat nem por WhatsApp: passe para o Gab colocar direto no servidor.
+
+### 2. Mandar os arquivos novos
+
+No **PowerShell do seu computador**, na pasta do repositório `weap-leads`, no branch `clientto-assinatura-asaas`:
+
+```
+git pull
+```
+
+```
+scp -r leads/crm leads/docker-compose.yml leads/.env.exemplo root@2.29.100.74:/opt/weap-leads/novos/
+```
+
+### 3. No servidor
+
+Entre com `ssh root@2.29.100.74` e rode um bloco por vez.
+
+Guarde uma cópia:
+
+```
+cd /opt/weap-leads && mkdir -p backup-assinatura && cp -r docker-compose.yml crm backup-assinatura/
+```
+
+Copie os arquivos novos:
+
+```
+cd /opt/weap-leads && cp -r novos/crm . && cp novos/docker-compose.yml .
+```
+
+Invente um token para o webhook (copie o que aparecer, vai usar no passo 4):
+
+```
+openssl rand -hex 24
+```
+
+Abra o `.env`:
+
+```
+nano /opt/weap-leads/.env
+```
+
+Acrescente no fim (troque `CHAVE_DO_SANDBOX` pela chave do passo 1 e `TOKEN_INVENTADO` pelo token acima):
+
+```
+ASAAS_URL=https://api-sandbox.asaas.com/v3
+ASAAS_API_KEY=CHAVE_DO_SANDBOX
+ASAAS_WEBHOOK_TOKEN=TOKEN_INVENTADO
+TESTE_ABERTO=true
+```
+
+Atenção: a chave do Asaas começa com `$`. Se ela tiver `$`, coloque entre aspas simples: `ASAAS_API_KEY='$aact_...'`.
+
+Suba de novo:
+
+```
+cd /opt/weap-leads && docker compose up -d --build api web
+```
+
+Confira se a migração rodou e se o Asaas respondeu:
+
+```
+cd /opt/weap-leads && docker compose logs api --tail 40
+```
+
+### 4. Webhook no painel do Asaas
+
+No Asaas (sandbox primeiro), **Integrações → Webhooks → Adicionar**:
+- **URL:** `https://app.clientto.com.br/api/v1/assinatura/asaas/webhook`
+- **Token de autenticação:** o mesmo `ASAAS_WEBHOOK_TOKEN`
+- **Versão da API:** v3; **Tipo de envio:** sequencial; **Fila de sincronização:** ativada
+- **Eventos:** todos de **Cobranças**, todos de **Assinaturas** e todos de **Notas fiscais**
+
+### 5. Teste completo no sandbox
+
+1. Abra https://app.clientto.com.br/cadastro em aba anônima e crie uma conta de teste.
+2. Em **Assinatura**, escolha o plano Lista mensal e clique em **Assinar e pagar**.
+3. No sandbox, pague a fatura (botão "Confirmar recebimento" na cobrança). Em até 1 minuto a conta fica **Ativa**.
+4. Compre um pacote de 100 leads, pague no sandbox e veja o saldo subir.
+5. Troque para Prospecção (gera a diferença proporcional), pague e veja o disparo liberado.
+6. Cancele e veja a data de fim em **Assinatura**.
+7. Em **Admin → Cobrança**, confira se nada ficou em "Avisos do Asaas com erro".
+
+### 6. Passar para produção (só depois do teste)
+
+1. Na conta real do Asaas, gere a chave de produção e repita o webhook do passo 4 com um token novo.
+2. Troque no `.env`: `ASAAS_URL=https://api.asaas.com/v3`, `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN`.
+3. Se for aceitar cartão e quiser trocar de plano com cartão, peça ao gerente do Asaas para **ligar a tokenização de cartão** (sem ela o Asaas recusa mudar o valor da assinatura no cartão).
+4. Nota fiscal: depois que o contador confirmar, preencha `ASAAS_NFSE_SERVICO` (código do serviço da prefeitura) e `ASAAS_NFSE_ISS`, e configure a emissão de notas na conta do Asaas.
+5. Suba de novo:
+
+```
+cd /opt/weap-leads && docker compose up -d api
+```
+
+### Se der errado
+
+Volte os arquivos e suba de novo (as tabelas novas ficam, sem efeito):
+
+```
+cd /opt/weap-leads && cp backup-assinatura/docker-compose.yml . && rm -rf crm && cp -r backup-assinatura/crm .
+```
+
+```
+cd /opt/weap-leads && docker compose up -d --build api web
+```
+
+Para fechar o cadastro aberto sem tirar a cobrança, ponha `TESTE_ABERTO=false` no `.env` e rode `docker compose up -d api`.

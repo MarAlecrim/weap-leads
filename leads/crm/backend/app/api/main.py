@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.routes import (
     agenda,
+    assinatura,
     campanhas,
     contas,
     conversas,
@@ -28,6 +29,7 @@ api_router.include_router(agenda.router)
 api_router.include_router(campanhas.router)
 api_router.include_router(contas.router)
 api_router.include_router(whatsapp.router)
+api_router.include_router(assinatura.router)
 
 if settings.ENVIRONMENT == "local":
     api_router.include_router(private.router)

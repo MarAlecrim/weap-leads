@@ -508,6 +508,35 @@ def retomar_disparo(instancia: str) -> bool:
         return bool(r.rowcount)
 
 
+MOTIVO_ASSINATURA = "assinatura em atraso ou encerrada"
+
+
+def trava_por_assinatura(conta_id: int, travar: bool) -> int:
+    """Pausa (ou tira a pausa) do disparo de todos os números da conta por causa da assinatura.
+    Não mexe em número pausado por outro motivo (descadastro, bloqueio)."""
+    eng = _engine_agente()
+    if not eng:
+        return 0
+    with eng.begin() as c:
+        if travar:
+            r = c.execute(
+                text(
+                    """UPDATE sdr_instancias SET pausado_em = now(), pausado_motivo = :m
+                        WHERE conta_id = :id AND pausado_em IS NULL"""
+                ),
+                {"id": conta_id, "m": MOTIVO_ASSINATURA},
+            )
+        else:
+            r = c.execute(
+                text(
+                    """UPDATE sdr_instancias SET pausado_em = NULL, pausado_motivo = NULL
+                        WHERE conta_id = :id AND pausado_motivo = :m"""
+                ),
+                {"id": conta_id, "m": MOTIVO_ASSINATURA},
+            )
+        return int(r.rowcount or 0)
+
+
 class SemPermissaoNosNumeros(RuntimeError):
     """O usuário do CRM ainda não pode mudar sdr_instancias (falta o SQL da tela de números)."""
 

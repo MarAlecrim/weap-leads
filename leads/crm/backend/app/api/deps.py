@@ -2,12 +2,13 @@ from collections.abc import Generator
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from jwt.exceptions import InvalidTokenError
 from pydantic import ValidationError
 from sqlmodel import Session
 
+from app import planos
 from app.core import security
 from app.core.config import settings
 from app.core.db import engine
@@ -27,7 +28,17 @@ SessionDep = Annotated[Session, Depends(get_db)]
 TokenDep = Annotated[str, Depends(reusable_oauth2)]
 
 
-def get_current_user(session: SessionDep, token: TokenDep) -> User:
+# conta com fatura em aberto, suspensa, cancelada ou teste encerrado só usa isto
+LIVRE_SEM_ASSINATURA = (
+    "/assinatura",
+    "/contas/minha",
+    "/contas/termos",
+    "/users/me",
+    "/login",
+)
+
+
+def get_current_user(request: Request, session: SessionDep, token: TokenDep) -> User:
     try:
         payload = jwt.decode(
             token, settings.SECRET_KEY, algorithms=[security.ALGORITHM]
@@ -47,6 +58,13 @@ def get_current_user(session: SessionDep, token: TokenDep) -> User:
         conta = session.get(Conta, user.conta_id)
         if not conta or not conta.ativo:
             raise HTTPException(status_code=403, detail="Conta desativada.")
+        if conta.situacao in planos.SO_ASSINATURA:
+            caminho = request.url.path.removeprefix(settings.API_V1_STR)
+            if not caminho.startswith(LIVRE_SEM_ASSINATURA):
+                raise HTTPException(
+                    status_code=402,
+                    detail="Assinatura pendente. Abra a aba Assinatura para continuar.",
+                )
     return user
 
 
@@ -72,3 +90,12 @@ def get_current_weap_admin(current_user: CurrentUser) -> User:
 
 def e_admin_weap(u: User) -> bool:
     return u.is_superuser and u.conta_id == CONTA_WEAP
+
+
+def requer(recurso: str):  # type: ignore[no-untyped-def]
+    """Dependência: o plano da conta precisa incluir o recurso (funil, campanhas, disparo...)."""
+
+    def _confere(session: SessionDep, u: CurrentUser) -> None:
+        planos.exige(session.get(Conta, u.conta_id), recurso)
+
+    return Depends(_confere)

@@ -11,13 +11,11 @@ import {
 } from "@/components/ui/dialog"
 import { useMinhaConta } from "@/hooks/useContas"
 
-// Até o pagamento no sistema existir, comprar créditos é pelo WhatsApp da WEAP.
-const WHATSAPP_WEAP = "5541991348881"
 const EVENTO = "sem-creditos"
 
-function linkComprar(empresa?: string) {
-  const texto = `Olá! Quero comprar mais créditos de leads no Clientto${empresa ? ` para a ${empresa}` : ""}.`
-  return `https://wa.me/${WHATSAPP_WEAP}?text=${encodeURIComponent(texto)}`
+// pacotes avulsos e troca de plano ficam na aba Assinatura
+function linkComprar(_empresa?: string) {
+  return "/assinatura"
 }
 
 /** Abre o aviso de créditos insuficientes (a resposta 402 do servidor traz o detalhe). */
@@ -78,9 +76,7 @@ export function SemCreditos() {
             Agora não
           </Button>
           <Button asChild>
-            <a href={linkComprar(data?.nome)} target="_blank" rel="noreferrer">
-              Comprar mais créditos
-            </a>
+            <a href={linkComprar(data?.nome)}>Comprar mais créditos</a>
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -92,7 +88,8 @@ export function SemCreditos() {
 export function Creditos() {
   const { data } = useMinhaConta()
   if (!data?.leads_mes) return null
-  const sobram = Math.max(data.leads_mes - (data.usados_mes ?? 0), 0)
+  const sobram =
+    Math.max(data.leads_mes - (data.usados_mes ?? 0), 0) + (data.avulsos ?? 0)
   const acabando = sobram <= data.leads_mes * 0.2
   return (
     <span
@@ -103,14 +100,15 @@ export function Creditos() {
         <strong className={acabando ? "text-destructive" : "text-foreground"}>
           {sobram.toLocaleString("pt-BR")}
         </strong>{" "}
-        de {data.leads_mes.toLocaleString("pt-BR")} créditos neste mês
+        de {data.leads_mes.toLocaleString("pt-BR")} créditos neste ciclo
+        {data.avulsos
+          ? ` (+${data.avulsos.toLocaleString("pt-BR")} avulsos)`
+          : ""}
       </span>
       {acabando && (
         <a
           className="font-medium text-link hover:underline"
           href={linkComprar(data.nome)}
-          target="_blank"
-          rel="noreferrer"
         >
           {sobram ? "Estão acabando. Comprar mais" : "Acabaram. Comprar mais"}
         </a>

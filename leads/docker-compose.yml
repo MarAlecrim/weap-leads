@@ -34,6 +34,13 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       AGENTE_DB_URL: ${AGENTE_DB_URL:-}
       EVOLUTION_APIS: ${EVOLUTION_APIS:-}
+      CLIENTTO_HOST: ${CLIENTTO_HOST:-https://app.clientto.com.br}
+      ASAAS_URL: ${ASAAS_URL:-https://api-sandbox.asaas.com/v3}
+      ASAAS_API_KEY: ${ASAAS_API_KEY:-}
+      ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN:-}
+      ASAAS_NFSE_SERVICO: ${ASAAS_NFSE_SERVICO:-}
+      ASAAS_NFSE_ISS: ${ASAAS_NFSE_ISS:-0}
+      TESTE_ABERTO: ${TESTE_ABERTO:-true}
 
   web:
     build:

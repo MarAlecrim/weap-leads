@@ -10,7 +10,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlmodel import select
 
-from app import contas, creditos
+from app import contas, creditos, planos
 from app.api.deps import CurrentUser, SessionDep, e_admin_weap, get_current_weap_admin
 from app.leads import evolution, repo, texto
 from app.models import CONTA_WEAP, Conta, User
@@ -683,6 +683,7 @@ def mandar_para_disparo(
         return FilaResultado(
             **rotas_campanhas.por_na_fila(session, u, c, linhas, _registro(pedido))
         )
+    planos.exige(session.get(Conta, u.conta_id), planos.DISPARO)
     instancias = _instancias_da_conta(session, u, pedido.instancias)
     linhas = _linhas_do_pedido(session, u, pedido)
     candidatos = [r["cnpj"] for r in linhas if r["whatsapp"] and not r["no_disparo"]]

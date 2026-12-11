@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.routing import APIRoute
 from starlette.middleware.cors import CORSMiddleware
 
+from app import assinatura
 from app.api.main import api_router
 from app.core.config import settings
 from app.funil import followup
@@ -22,6 +23,7 @@ if settings.SENTRY_DSN and settings.ENVIRONMENT != "local":
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     followup.iniciar()  # lembretes de follow-up no WhatsApp
+    assinatura.iniciar()  # testes, atrasos, cancelamentos e conciliação com o Asaas
     yield
 
 

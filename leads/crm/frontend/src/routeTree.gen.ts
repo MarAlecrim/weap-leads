@@ -14,6 +14,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RecoverPasswordRouteImport } from './routes/recover-password'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as CadastroRouteImport } from './routes/cadastro'
 import { Route as LayoutRouteImport } from './routes/_layout'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
@@ -22,6 +23,7 @@ import { Route as LayoutConversasRouteImport } from './routes/_layout/conversas'
 import { Route as LayoutClientesRouteImport } from './routes/_layout/clientes'
 import { Route as LayoutCampanhasRouteImport } from './routes/_layout/campanhas'
 import { Route as LayoutBuscaRouteImport } from './routes/_layout/busca'
+import { Route as LayoutAssinaturaRouteImport } from './routes/_layout/assinatura'
 import { Route as LayoutAgendaRouteImport } from './routes/_layout/agenda'
 import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
 
@@ -48,6 +50,11 @@ const PrivacidadeRoute = PrivacidadeRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CadastroRoute = CadastroRouteImport.update({
+  id: '/cadastro',
+  path: '/cadastro',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LayoutRoute = LayoutRouteImport.update({
@@ -89,6 +96,11 @@ const LayoutBuscaRoute = LayoutBuscaRouteImport.update({
   path: '/busca',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutAssinaturaRoute = LayoutAssinaturaRouteImport.update({
+  id: '/assinatura',
+  path: '/assinatura',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutAgendaRoute = LayoutAgendaRouteImport.update({
   id: '/agenda',
   path: '/agenda',
@@ -102,6 +114,7 @@ const LayoutAdminRoute = LayoutAdminRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
+  '/cadastro': typeof CadastroRoute
   '/login': typeof LoginRoute
   '/privacidade': typeof PrivacidadeRoute
   '/recover-password': typeof RecoverPasswordRoute
@@ -109,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/termos': typeof TermosRoute
   '/admin': typeof LayoutAdminRoute
   '/agenda': typeof LayoutAgendaRoute
+  '/assinatura': typeof LayoutAssinaturaRoute
   '/busca': typeof LayoutBuscaRoute
   '/campanhas': typeof LayoutCampanhasRoute
   '/clientes': typeof LayoutClientesRoute
@@ -117,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof LayoutSettingsRoute
 }
 export interface FileRoutesByTo {
+  '/cadastro': typeof CadastroRoute
   '/login': typeof LoginRoute
   '/privacidade': typeof PrivacidadeRoute
   '/recover-password': typeof RecoverPasswordRoute
@@ -124,6 +139,7 @@ export interface FileRoutesByTo {
   '/termos': typeof TermosRoute
   '/admin': typeof LayoutAdminRoute
   '/agenda': typeof LayoutAgendaRoute
+  '/assinatura': typeof LayoutAssinaturaRoute
   '/busca': typeof LayoutBuscaRoute
   '/campanhas': typeof LayoutCampanhasRoute
   '/clientes': typeof LayoutClientesRoute
@@ -135,6 +151,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_layout': typeof LayoutRouteWithChildren
+  '/cadastro': typeof CadastroRoute
   '/login': typeof LoginRoute
   '/privacidade': typeof PrivacidadeRoute
   '/recover-password': typeof RecoverPasswordRoute
@@ -142,6 +159,7 @@ export interface FileRoutesById {
   '/termos': typeof TermosRoute
   '/_layout/admin': typeof LayoutAdminRoute
   '/_layout/agenda': typeof LayoutAgendaRoute
+  '/_layout/assinatura': typeof LayoutAssinaturaRoute
   '/_layout/busca': typeof LayoutBuscaRoute
   '/_layout/campanhas': typeof LayoutCampanhasRoute
   '/_layout/clientes': typeof LayoutClientesRoute
@@ -154,6 +172,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/cadastro'
     | '/login'
     | '/privacidade'
     | '/recover-password'
@@ -161,6 +180,7 @@ export interface FileRouteTypes {
     | '/termos'
     | '/admin'
     | '/agenda'
+    | '/assinatura'
     | '/busca'
     | '/campanhas'
     | '/clientes'
@@ -169,6 +189,7 @@ export interface FileRouteTypes {
     | '/settings'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/cadastro'
     | '/login'
     | '/privacidade'
     | '/recover-password'
@@ -176,6 +197,7 @@ export interface FileRouteTypes {
     | '/termos'
     | '/admin'
     | '/agenda'
+    | '/assinatura'
     | '/busca'
     | '/campanhas'
     | '/clientes'
@@ -186,6 +208,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_layout'
+    | '/cadastro'
     | '/login'
     | '/privacidade'
     | '/recover-password'
@@ -193,6 +216,7 @@ export interface FileRouteTypes {
     | '/termos'
     | '/_layout/admin'
     | '/_layout/agenda'
+    | '/_layout/assinatura'
     | '/_layout/busca'
     | '/_layout/campanhas'
     | '/_layout/clientes'
@@ -204,6 +228,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   LayoutRoute: typeof LayoutRouteWithChildren
+  CadastroRoute: typeof CadastroRoute
   LoginRoute: typeof LoginRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   RecoverPasswordRoute: typeof RecoverPasswordRoute
@@ -246,6 +271,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cadastro': {
+      id: '/cadastro'
+      path: '/cadastro'
+      fullPath: '/cadastro'
+      preLoaderRoute: typeof CadastroRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_layout': {
@@ -304,6 +336,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutBuscaRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/assinatura': {
+      id: '/_layout/assinatura'
+      path: '/assinatura'
+      fullPath: '/assinatura'
+      preLoaderRoute: typeof LayoutAssinaturaRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/agenda': {
       id: '/_layout/agenda'
       path: '/agenda'
@@ -324,6 +363,7 @@ declare module '@tanstack/react-router' {
 interface LayoutRouteChildren {
   LayoutAdminRoute: typeof LayoutAdminRoute
   LayoutAgendaRoute: typeof LayoutAgendaRoute
+  LayoutAssinaturaRoute: typeof LayoutAssinaturaRoute
   LayoutBuscaRoute: typeof LayoutBuscaRoute
   LayoutCampanhasRoute: typeof LayoutCampanhasRoute
   LayoutClientesRoute: typeof LayoutClientesRoute
@@ -336,6 +376,7 @@ interface LayoutRouteChildren {
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutAdminRoute: LayoutAdminRoute,
   LayoutAgendaRoute: LayoutAgendaRoute,
+  LayoutAssinaturaRoute: LayoutAssinaturaRoute,
   LayoutBuscaRoute: LayoutBuscaRoute,
   LayoutCampanhasRoute: LayoutCampanhasRoute,
   LayoutClientesRoute: LayoutClientesRoute,
@@ -350,6 +391,7 @@ const LayoutRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   LayoutRoute: LayoutRouteWithChildren,
+  CadastroRoute: CadastroRoute,
   LoginRoute: LoginRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   RecoverPasswordRoute: RecoverPasswordRoute,

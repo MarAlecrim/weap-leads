@@ -13,13 +13,13 @@ from sqlalchemy import or_, text
 from sqlmodel import col, select
 from sqlmodel.sql.expression import SelectOfScalar
 
-from app import contas
-from app.api.deps import CurrentUser, SessionDep
+from app import contas, planos
+from app.api.deps import CurrentUser, SessionDep, requer
 from app.funil import etapas, followup, sincronia
 from app.leads import repo, whatsapp
 from app.models import Negocio, NegocioHistorico, NegocioNota, User
 
-router = APIRouter(prefix="/funil", tags=["funil"])
+router = APIRouter(prefix="/funil", tags=["funil"], dependencies=[requer(planos.FUNIL)])
 
 POR_COLUNA = 20  # cards por coluna na 1ª carga; "Carregar mais" pede mais por etapa
 MAX_COLUNA = 1000

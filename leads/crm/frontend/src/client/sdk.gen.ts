@@ -3,7 +3,7 @@
 import type { CancelablePromise } from './core/CancelablePromise';
 import { OpenAPI } from './core/OpenAPI';
 import { request as __request } from './core/request';
-import type { AgendaAgendaData, AgendaAgendaResponse, CampanhasListarResponse, CampanhasCriarData, CampanhasCriarResponse, CampanhasObterData, CampanhasObterResponse, CampanhasAlterarData, CampanhasAlterarResponse, CampanhasIniciarData, CampanhasIniciarResponse, CampanhasCompletarData, CampanhasCompletarResponse, CampanhasPausarData, CampanhasPausarResponse, CampanhasRetomarData, CampanhasRetomarResponse, CampanhasEncerrarData, CampanhasEncerrarResponse, ContasMinhaResponse, ContasLerTermosResponse, ContasLerPrivacidadeResponse, ContasAceitarTermosData, ContasAceitarTermosResponse, ContasMeuRoteiroResponse, ContasSalvarMeuRoteiroData, ContasSalvarMeuRoteiroResponse, ContasListarResponse, ContasCriarData, ContasCriarResponse, ContasAlterarData, ContasAlterarResponse, ConversasConversasData, ConversasConversasResponse, FunilOpcoesResponse, FunilDesempenhoData, FunilDesempenhoResponse, FunilFunilData, FunilFunilResponse, FunilFichaData, FunilFichaResponse, FunilAtualizarData, FunilAtualizarResponse, FunilNovaNotaData, FunilNovaNotaResponse, FunilResponderData, FunilResponderResponse, FunilLigarIaData, FunilLigarIaResponse, FunilFollowUpFeitoData, FunilFollowUpFeitoResponse, LeadsOpcoesResponse, LeadsBuscarData, LeadsBuscarResponse, LeadsClientesResponse, LeadsFilaResponse, LeadsNumerosData, LeadsNumerosResponse, LeadsCriarNumeroData, LeadsCriarNumeroResponse, LeadsConexaoDosNumerosResponse, LeadsAlterarNumeroData, LeadsAlterarNumeroResponse, LeadsRetomarDisparoData, LeadsRetomarDisparoResponse, LeadsNichosResponse, LeadsCriarNichoData, LeadsCriarNichoResponse, LeadsAlterarNichoData, LeadsAlterarNichoResponse, LeadsApagarNichoData, LeadsApagarNichoResponse, LeadsListaDeDescadastroData, LeadsListaDeDescadastroResponse, LeadsDescadastrarData, LeadsDescadastrarResponse, LeadsTirarDoDescadastroData, LeadsTirarDoDescadastroResponse, LeadsFichaData, LeadsFichaResponse, LeadsMandarParaDisparoData, LeadsMandarParaDisparoResponse, LeadsPlanilhaData, LeadsPlanilhaResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, PainelPainelResponse, PrivateCreateUserData, PrivateCreateUserResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse, WhatsappMeusNumerosResponse, WhatsappConectarNumeroData, WhatsappConectarNumeroResponse, WhatsappSituacaoDoNumeroData, WhatsappSituacaoDoNumeroResponse, WhatsappDesconectarNumeroData, WhatsappDesconectarNumeroResponse, WhatsappExcluirNumeroData, WhatsappExcluirNumeroResponse } from './types.gen';
+import type { AgendaAgendaData, AgendaAgendaResponse, AssinaturaCatalogoResponse, AssinaturaCadastroData, AssinaturaCadastroResponse, AssinaturaEstadoResponse, AssinaturaSalvarDadosData, AssinaturaSalvarDadosResponse, AssinaturaAssinarData, AssinaturaAssinarResponse, AssinaturaTrocarPlanoData, AssinaturaTrocarPlanoResponse, AssinaturaComprarPacoteData, AssinaturaComprarPacoteResponse, AssinaturaComprarNumeroData, AssinaturaComprarNumeroResponse, AssinaturaCancelarData, AssinaturaCancelarResponse, AssinaturaWebhookData, AssinaturaWebhookResponse, AssinaturaPainelResponse, AssinaturaFichaData, AssinaturaFichaResponse, AssinaturaAgirData, AssinaturaAgirResponse, CampanhasListarResponse, CampanhasCriarData, CampanhasCriarResponse, CampanhasObterData, CampanhasObterResponse, CampanhasAlterarData, CampanhasAlterarResponse, CampanhasIniciarData, CampanhasIniciarResponse, CampanhasCompletarData, CampanhasCompletarResponse, CampanhasPausarData, CampanhasPausarResponse, CampanhasRetomarData, CampanhasRetomarResponse, CampanhasEncerrarData, CampanhasEncerrarResponse, ContasMinhaResponse, ContasLerTermosResponse, ContasLerPrivacidadeResponse, ContasAceitarTermosData, ContasAceitarTermosResponse, ContasMeuRoteiroResponse, ContasSalvarMeuRoteiroData, ContasSalvarMeuRoteiroResponse, ContasListarResponse, ContasCriarData, ContasCriarResponse, ContasAlterarData, ContasAlterarResponse, ConversasConversasData, ConversasConversasResponse, FunilOpcoesResponse, FunilDesempenhoData, FunilDesempenhoResponse, FunilFunilData, FunilFunilResponse, FunilFichaData, FunilFichaResponse, FunilAtualizarData, FunilAtualizarResponse, FunilNovaNotaData, FunilNovaNotaResponse, FunilResponderData, FunilResponderResponse, FunilLigarIaData, FunilLigarIaResponse, FunilFollowUpFeitoData, FunilFollowUpFeitoResponse, LeadsOpcoesResponse, LeadsBuscarData, LeadsBuscarResponse, LeadsClientesResponse, LeadsFilaResponse, LeadsNumerosData, LeadsNumerosResponse, LeadsCriarNumeroData, LeadsCriarNumeroResponse, LeadsConexaoDosNumerosResponse, LeadsAlterarNumeroData, LeadsAlterarNumeroResponse, LeadsRetomarDisparoData, LeadsRetomarDisparoResponse, LeadsNichosResponse, LeadsCriarNichoData, LeadsCriarNichoResponse, LeadsAlterarNichoData, LeadsAlterarNichoResponse, LeadsApagarNichoData, LeadsApagarNichoResponse, LeadsListaDeDescadastroData, LeadsListaDeDescadastroResponse, LeadsDescadastrarData, LeadsDescadastrarResponse, LeadsTirarDoDescadastroData, LeadsTirarDoDescadastroResponse, LeadsFichaData, LeadsFichaResponse, LeadsMandarParaDisparoData, LeadsMandarParaDisparoResponse, LeadsPlanilhaData, LeadsPlanilhaResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, PainelPainelResponse, PrivateCreateUserData, PrivateCreateUserResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse, WhatsappMeusNumerosResponse, WhatsappConectarNumeroData, WhatsappConectarNumeroResponse, WhatsappSituacaoDoNumeroData, WhatsappSituacaoDoNumeroResponse, WhatsappDesconectarNumeroData, WhatsappDesconectarNumeroResponse, WhatsappExcluirNumeroData, WhatsappExcluirNumeroResponse } from './types.gen';
 
 export class AgendaService {
     /**
@@ -21,6 +21,247 @@ export class AgendaService {
             query: {
                 so_meus: data.soMeus
             },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+}
+
+export class AssinaturaService {
+    /**
+     * Catalogo
+     * Planos e preços (público: o site e a tela de cadastro usam).
+     * @returns Catalogo Successful Response
+     * @throws ApiError
+     */
+    public static catalogo(): CancelablePromise<AssinaturaCatalogoResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/assinatura/planos'
+        });
+    }
+    
+    /**
+     * Cadastro
+     * Cria a conta com 7 dias de teste grátis (50 leads) e já devolve o acesso.
+     * @param data The data for the request.
+     * @param data.requestBody
+     * @returns Token Successful Response
+     * @throws ApiError
+     */
+    public static cadastro(data: AssinaturaCadastroData): CancelablePromise<AssinaturaCadastroResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/assinatura/teste',
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Estado
+     * Plano, consumo, limites e faturas da conta.
+     * @returns Estado Successful Response
+     * @throws ApiError
+     */
+    public static estado(): CancelablePromise<AssinaturaEstadoResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/assinatura/'
+        });
+    }
+    
+    /**
+     * Salvar Dados
+     * @param data The data for the request.
+     * @param data.requestBody
+     * @returns Estado Successful Response
+     * @throws ApiError
+     */
+    public static salvarDados(data: AssinaturaSalvarDadosData): CancelablePromise<AssinaturaSalvarDadosResponse> {
+        return __request(OpenAPI, {
+            method: 'PUT',
+            url: '/api/v1/assinatura/dados',
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Assinar
+     * Cria a assinatura no Asaas. O plano vale quando a 1ª fatura for paga.
+     * @param data The data for the request.
+     * @param data.requestBody
+     * @returns Link Successful Response
+     * @throws ApiError
+     */
+    public static assinar(data: AssinaturaAssinarData): CancelablePromise<AssinaturaAssinarResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/assinatura/assinar',
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Trocar Plano
+     * Upgrade (diferença proporcional, libera ao pagar) ou downgrade (próximo ciclo).
+     * @param data The data for the request.
+     * @param data.requestBody
+     * @returns Link Successful Response
+     * @throws ApiError
+     */
+    public static trocarPlano(data: AssinaturaTrocarPlanoData): CancelablePromise<AssinaturaTrocarPlanoResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/assinatura/plano',
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Comprar Pacote
+     * @param data The data for the request.
+     * @param data.requestBody
+     * @returns Link Successful Response
+     * @throws ApiError
+     */
+    public static comprarPacote(data: AssinaturaComprarPacoteData): CancelablePromise<AssinaturaComprarPacoteResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/assinatura/pacote',
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Comprar Numero
+     * @param data The data for the request.
+     * @param data.requestBody
+     * @returns Link Successful Response
+     * @throws ApiError
+     */
+    public static comprarNumero(data: AssinaturaComprarNumeroData): CancelablePromise<AssinaturaComprarNumeroResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/assinatura/numero',
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Cancelar
+     * @param data The data for the request.
+     * @param data.requestBody
+     * @returns Cancelado Successful Response
+     * @throws ApiError
+     */
+    public static cancelar(data: AssinaturaCancelarData): CancelablePromise<AssinaturaCancelarResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/assinatura/cancelar',
+            body: data.requestBody,
+            mediaType: 'application/json',
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Webhook
+     * Recebe os avisos do Asaas. Confere o token, grava (id único) e responde 200 logo;
+     * o que falhar fica para a rotina tentar de novo.
+     * @param data The data for the request.
+     * @param data.asaasAccessToken
+     * @returns boolean Successful Response
+     * @throws ApiError
+     */
+    public static webhook(data: AssinaturaWebhookData = {}): CancelablePromise<AssinaturaWebhookResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/assinatura/asaas/webhook',
+            headers: {
+                'asaas-access-token': data.asaasAccessToken
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Painel
+     * @returns PainelCobranca Successful Response
+     * @throws ApiError
+     */
+    public static painel(): CancelablePromise<AssinaturaPainelResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/assinatura/admin'
+        });
+    }
+    
+    /**
+     * Ficha
+     * @param data The data for the request.
+     * @param data.contaId
+     * @returns FichaCobranca Successful Response
+     * @throws ApiError
+     */
+    public static ficha(data: AssinaturaFichaData): CancelablePromise<AssinaturaFichaResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/assinatura/admin/{conta_id}',
+            path: {
+                conta_id: data.contaId
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Agir
+     * @param data The data for the request.
+     * @param data.contaId
+     * @param data.requestBody
+     * @returns FichaCobranca Successful Response
+     * @throws ApiError
+     */
+    public static agir(data: AssinaturaAgirData): CancelablePromise<AssinaturaAgirResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/assinatura/admin/{conta_id}',
+            path: {
+                conta_id: data.contaId
+            },
+            body: data.requestBody,
+            mediaType: 'application/json',
             errors: {
                 422: 'Validation Error'
             }

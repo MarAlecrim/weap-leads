@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlmodel import select
 
-from app import contas
+from app import contas, planos
 from app.api.deps import SessionDep, e_admin_weap, get_current_active_superuser
 from app.api.routes.contas import _grava_no_agente
 from app.api.routes.leads import _fone, _salva
@@ -177,6 +177,23 @@ def conectar_numero(session: SessionDep, u: Admin, dados: NovoNumero) -> Any:
             status_code=422, detail="Leia e aceite o aviso sobre bloqueio do WhatsApp."
         )
     aviso = _fone(dados.aviso, "Celular de aviso")
+    conta = session.get(Conta, u.conta_id)
+    planos.exige(conta, planos.DISPARO)
+    limite = planos.max_numeros(conta)
+    if limite is not None:
+        em_uso = len(contas.numeros(session, u.conta_id)) + len(
+            session.exec(
+                select(WhatsappPendente.instancia).where(
+                    WhatsappPendente.conta_id == u.conta_id
+                )
+            ).all()
+        )
+        if em_uso >= limite:
+            raise HTTPException(
+                status_code=402,
+                detail=f"Seu plano permite {limite} número(s) de WhatsApp. "
+                "Compre um número extra em Assinatura ou desconecte um.",
+            )
     if repo.numeros() is None:
         raise HTTPException(
             status_code=503, detail="O CRM ainda não está ligado ao banco do disparo."

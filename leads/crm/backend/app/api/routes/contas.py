@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlmodel import col, func, select
 
-from app import creditos, termos
+from app import creditos, planos, termos
 from app.api.deps import (
     CurrentUser,
     SessionDep,
@@ -38,6 +38,8 @@ class ContaPublica(Roteiro):
     usuarios: int
     leads_mes: int = 0
     usados_mes: int = 0
+    plano: str = ""
+    situacao: str = "ativa"
     # situação do roteiro no banco do agente: "gravado", "falta_sql", "sem_agente" ou "" (WEAP)
     agente: str = ""
 
@@ -47,6 +49,8 @@ class ContaDados(Roteiro):
     ativo: bool = True
     numeros: list[str] = []
     leads_mes: int = Field(default=0, ge=0)
+    # plano dado à mão pela WEAP (sem Asaas); None = não mexe
+    plano: str | None = None
 
 
 class RoteiroDaConta(Roteiro):
@@ -57,11 +61,19 @@ class RoteiroDaConta(Roteiro):
 class MinhaConta(BaseModel):
     id: int
     nome: str
-    # créditos: leads_mes 0 = sem limite
+    # créditos: leads_mes 0 = sem limite (cota do ciclo, do plano ou dada à mão)
     leads_mes: int = 0
     usados_mes: int = 0
+    avulsos: int = 0  # créditos de pacotes avulsos e cortesias ainda válidos
+    ciclo_fim: str = ""
     # o usuário ainda precisa aceitar a versão atual dos termos de uso
     termos_pendente: bool = False
+    plano: str = ""
+    plano_nome: str = ""
+    situacao: str = "ativa"
+    teste_ate: str = ""
+    # recursos que o plano libera (funil, campanhas, disparo, agente, roteiro_proprio...)
+    recursos: list[str] = []
 
 
 class Termos(BaseModel):
@@ -111,8 +123,10 @@ def _publica(session: SessionDep, c: Conta, agente: str = "") -> ContaPublica:
         numeros=numeros,
         usuarios=usuarios,
         agente=agente,
-        leads_mes=c.leads_mes,
+        leads_mes=planos.leads_do_ciclo(c),
         usados_mes=creditos.usados(session, c.id or 0),
+        plano=c.plano,
+        situacao=c.situacao,
         **_roteiro(c),
     )
 
@@ -142,6 +156,12 @@ def _salva(session: SessionDep, c: Conta, dados: ContaDados) -> ContaPublica:
             )
     c.nome, c.ativo = dados.nome.strip(), dados.ativo
     c.leads_mes = 0 if c.id == CONTA_WEAP else dados.leads_mes
+    if dados.plano is not None and c.id != CONTA_WEAP and dados.plano != c.plano:
+        if dados.plano and dados.plano not in planos.PLANOS:
+            raise HTTPException(status_code=422, detail="Plano inválido.")
+        c.plano = dados.plano
+        if dados.plano and dados.plano != "teste" and not c.ciclo_inicio:
+            c.ciclo_inicio = planos.hoje()
     for k in CAMPOS_ROTEIRO:
         setattr(c, k, getattr(dados, k).strip())
     session.add(c)
@@ -168,12 +188,20 @@ def _salva(session: SessionDep, c: Conta, dados: ContaDados) -> ContaPublica:
 def minha(session: SessionDep, u: CurrentUser) -> Any:
     """Conta de quem está logado, com os créditos do mês e se falta aceitar os termos."""
     c = session.get(Conta, u.conta_id)
+    p = planos.plano(c)
     return MinhaConta(
         id=u.conta_id,
         nome=c.nome if c else "",
-        leads_mes=c.leads_mes if c else 0,
+        leads_mes=planos.leads_do_ciclo(c),
         usados_mes=creditos.usados(session, u.conta_id),
+        avulsos=creditos.saldo_avulso(session, u.conta_id),
+        ciclo_fim=planos.fim_do_ciclo(c).isoformat() if c else "",
         termos_pendente=_termos_pendente(session, u),
+        plano=c.plano if c else "",
+        plano_nome=p.nome if p else "",
+        situacao=c.situacao if c else "ativa",
+        teste_ate=c.teste_ate.isoformat() if c and c.teste_ate else "",
+        recursos=sorted(r for r in planos.TODOS if planos.tem(c, r)),
     )
 
 
@@ -242,6 +270,7 @@ def salvar_meu_roteiro(
     c = session.get(Conta, u.conta_id)
     if not c or c.id == CONTA_WEAP:
         raise HTTPException(status_code=404, detail="O roteiro da WEAP fica no n8n.")
+    planos.exige(c, planos.ROTEIRO_PROPRIO)
     for k in CAMPOS_ROTEIRO:
         setattr(c, k, getattr(dados, k).strip())
     session.add(c)

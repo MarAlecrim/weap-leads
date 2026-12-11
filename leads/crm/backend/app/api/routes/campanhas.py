@@ -9,8 +9,8 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from app import contas, creditos
-from app.api.deps import CurrentUser, SessionDep
+from app import contas, creditos, planos
+from app.api.deps import CurrentUser, SessionDep, requer
 from app.api.routes.leads import (
     PlanilhaPedido,
     _filtros_do_pedido,
@@ -18,8 +18,11 @@ from app.api.routes.leads import (
     _registro,
 )
 from app.leads import campanhas, repo
+from app.models import Conta
 
-router = APIRouter(prefix="/campanhas", tags=["campanhas"])
+router = APIRouter(
+    prefix="/campanhas", tags=["campanhas"], dependencies=[requer(planos.CAMPANHAS)]
+)
 
 # por vez, como o "Mandar para o disparo"
 MAXIMO_POR_VEZ = repo.LIMITE_PLANILHA
@@ -184,6 +187,7 @@ def por_na_fila(
 ) -> dict[str, Any]:
     """Põe as linhas na fila com a campanha e os números dela, cobrando os créditos.
     Também é usado pelo "Mandar para o disparo" quando a pessoa escolhe uma campanha."""
+    planos.exige(session.get(Conta, u.conta_id), planos.DISPARO)
     if c["situacao"] == "encerrada":
         raise HTTPException(status_code=409, detail="A campanha está encerrada.")
     if not c["instancias"]:
