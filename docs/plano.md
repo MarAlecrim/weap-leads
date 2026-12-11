@@ -101,7 +101,18 @@ Feito: contas separadas (item 1) no CRM, com a tela Admin → Contas.
 
 **Disparo dos clientes e travas (03/12/2026):** um workflow só (`02 - Clientto - Disparo dos números de clientes`, a cada 15 min) dispara por todos os números de clientes, chamando um sub-workflow por número; não há mais cópia por número. A primeira mensagem usa o roteiro da conta e diz que o contato veio do cadastro público de CNPJ. Travas no banco: aquecimento (20 no 1º dia de disparo, +10 por dia de disparo até o teto de 40), 1 lead por número a cada 15 min, só em dias úteis das 8h às 17h47 e fora de feriado, pausa automática com 3 pedidos para parar em 24 h ou 10% em 7 dias (só a WEAP retoma, em Admin → Números), número desconectado não dispara e o responsável recebe aviso. O agente passa a dizer "cadastro público de CNPJ" quando perguntam de onde veio o contato de um lead da Receita. Aviso de memória do servidor da Evolution acima de 75% para o Márcio (`n8n/monitor-memoria`). O app.clientto.com.br aponta para o mesmo CRM. Instalação: `n8n/atualizacao-disparo-clientes/LEIA-ME.md`.
 
-Fica para depois: cobrança pelo Asaas, cadastro aberto ao público, workflow único também para os números da WEAP, termos de uso revisados por advogado.
+Fica para depois: workflow único também para os números da WEAP, termos de uso revisados por advogado.
+
+**Planos, cadastro aberto e cobrança pelo Asaas (11/12/2026, aprovado pelo Márcio):** plano completo em https://claude.ai/artifact/B1S6Lwxzuh4CsNQnGJ3WnS. Instalação: `docs/instalacao-crm.md` (Atualização: assinatura e cobrança).
+- Planos no código (`app/planos.py`): Lista R$597 (1.000 leads, 1 usuário, sem disparo), Prospecção R$1.797 (3.000, 3 usuários, 1 número, funil, campanhas, disparo, agente), Completo R$4.497 (10.000, 10 usuários, 3 números, tudo). Anual paga 10 e usa 12. Número extra R$147/mês. Implantação R$997 opcional em todos (pré-marcada no Completo), cobrada junto da primeira mensalidade. Pacotes avulsos 100/R$97, 1.000/R$697, 10.000/R$4.970, valem 12 meses e só para conta com plano ativo; gastam depois da cota do ciclo, o mais antigo primeiro. O preço fica gravado na conta (`preco_centavos`), então mudar a tabela não muda quem já assina.
+- Ciclo por conta, contado do dia do pagamento, em vez do mês do calendário.
+- Teste grátis: 7 dias, 50 leads, sem cartão; vê funil e campanhas, monta campanha em rascunho, mas não conecta número nem dispara. Cadastro em /cadastro com CNPJ, e-mail e celular únicos. `TESTE_ABERTO=false` fecha o cadastro.
+- Uma assinatura no Asaas por conta (valor = plano + números extras). Upgrade cobra a diferença proporcional na hora e muda o valor; downgrade vale no próximo ciclo (não no anual). Cancelar mensal: usa até o fim do ciclo. Cancelar anual: devolve pago − meses usados × preço mensal cheio.
+- Atraso (sugestão do plano, sem resposta do Márcio ainda): 1 a 3 dias só avisa; 4 a 10 restrita (não gasta leads nem dispara, números pausados); 11 a 30 suspensa (só a tela de assinatura); 31 cancela no Asaas. Contestação de cartão suspende na hora.
+- Chave do Asaas só no `.env` do servidor. Webhook em `/api/v1/assinatura/asaas/webhook` com o token `asaas-access-token`; cada aviso fica em `crm_asaas_evento` (não processa duas vezes) e a rodada de 15 em 15 minutos reprocessa erros e concilia com o Asaas (a fila do Asaas pausa e apaga depois de 14 dias).
+- Nota fiscal pelo Asaas (por enquanto no MEI do Márcio, aguardando o contador confirmar se pode).
+- Conta cancelada: funil, conversas e usuários apagados em 60 dias; faturas e notas 5 anos; logs de acesso 6 meses. Ainda falta o apagamento automático e citar na política de privacidade.
+- Fica para depois: confirmar o celular por código no WhatsApp, Turnstile no cadastro, exigir cartão no teste (chave prevista), apagamento automático das contas canceladas.
 
 ## Follow-up com lembretes (08/12/2026, aprovado, issue #45)
 
