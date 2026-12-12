@@ -64,8 +64,13 @@ jobs:
           DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
         run: |
           install -d -m 700 ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy
+          # tira \r, espaços no começo/fim das linhas e linhas vazias (sobras de copiar e colar)
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^$' > ~/.ssh/deploy
           chmod 600 ~/.ssh/deploy
+          if ! ssh-keygen -y -f ~/.ssh/deploy > /dev/null; then
+            echo "::error::O segredo DEPLOY_SSH_KEY não é uma chave válida. Cole de novo tudo, da linha -----BEGIN até a linha -----END (veja docs/ci-cd.md)."
+            exit 1
+          fi
           # só aceita o servidor certo (a chave pública dele está no segredo)
           echo "$SERVIDOR $(echo "$DEPLOY_HOST_KEY" | tr -d '\r' | awk '{print $1, $2}')" > ~/.ssh/known_hosts
           cat > ~/.ssh/config <<CONF
