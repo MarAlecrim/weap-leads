@@ -6,6 +6,7 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
+from sqlmodel import Session
 
 from app.core.config import settings
 from app.leads import repo
@@ -123,7 +124,13 @@ def test_rota_fila_sem_banco(
     client: TestClient,
     superuser_token_headers: dict[str, str],
     monkeypatch: pytest.MonkeyPatch,
+    db: Session,
 ) -> None:
+    # o disparo lê o perfil da oferta (banco/05 do leads/) antes de olhar o agente
+    if not db.execute(
+        text("SELECT to_regclass('receita.perfil_oferta') IS NOT NULL")
+    ).scalar():
+        pytest.skip("banco sem receita.perfil_oferta")
     monkeypatch.setattr(settings, "AGENTE_DB_URL", None)
     repo._engine_agente.cache_clear()
     r = client.get(f"{settings.API_V1_STR}/leads/fila", headers=superuser_token_headers)

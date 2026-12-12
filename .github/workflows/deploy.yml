@@ -1,0 +1,103 @@
+# CD: depois que o CI passa, instala a main no servidor do CRM
+# (leads.weap.com.br e app.clientto.com.br). Também dá para rodar à mão
+# em Actions -> Deploy -> Run workflow.
+#
+# Precisa de dois segredos no GitHub (Settings -> Secrets and variables -> Actions):
+#   DEPLOY_SSH_KEY   chave privada que entra como root no servidor
+#   DEPLOY_HOST_KEY  conteúdo de /etc/ssh/ssh_host_ed25519_key.pub do servidor
+# Passo a passo em docs/ci-cd.md.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    # só instala quando muda algo do sistema (mudança só em docs/ ou n8n/ não instala)
+    paths:
+      - "leads/crm/**"
+      - "leads/docker-compose.yml"
+      - "leads/Caddyfile"
+      - ".github/workflows/**"
+      - ".github/deploy/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# um deploy por vez; se chegar outro, espera o atual terminar
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
+
+env:
+  SERVIDOR: 37.60.227.24
+  USUARIO: root
+  PASTA: /opt/weap-leads
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Instalar no servidor
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: producao
+      url: https://app.clientto.com.br
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Conferir os segredos
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
+        run: |
+          if [ -z "$DEPLOY_SSH_KEY" ] || [ -z "$DEPLOY_HOST_KEY" ]; then
+            echo "::error::Faltam os segredos DEPLOY_SSH_KEY e/ou DEPLOY_HOST_KEY. Veja docs/ci-cd.md."
+            exit 1
+          fi
+
+      - name: Preparar a chave SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          # só aceita o servidor certo (a chave pública dele está no segredo)
+          echo "$SERVIDOR $(echo "$DEPLOY_HOST_KEY" | tr -d '\r' | awk '{print $1, $2}')" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<CONF
+          Host servidor
+            HostName $SERVIDOR
+            User $USUARIO
+            IdentityFile ~/.ssh/deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          CONF
+
+      - name: Enviar os arquivos
+        run: |
+          git archive --format=tar.gz -o clientto-deploy.tgz HEAD leads/crm leads/docker-compose.yml leads/Caddyfile
+          scp clientto-deploy.tgz servidor:/tmp/clientto-deploy.tgz
+
+      - name: Instalar no servidor
+        run: ssh servidor "PASTA='$PASTA' VERSAO='$GITHUB_SHA' bash -s" < .github/deploy/atualizar.sh
+
+      - name: Conferir se o sistema respondeu
+        run: |
+          for site in app.clientto.com.br leads.weap.com.br; do
+            ok=""
+            for i in $(seq 1 36); do
+              if curl -fsS --max-time 10 "https://$site/api/v1/utils/health-check/" > /dev/null; then
+                ok=1; echo "$site respondeu"; break
+              fi
+              sleep 5
+            done
+            if [ -z "$ok" ]; then
+              echo "::error::$site não respondeu em 3 minutos. Veja os logs: docker compose logs --tail 100 api"
+              exit 1
+            fi
+          done
